@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Bear Adventure</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #19140e; overflow: hidden; }
+  body { display: grid; place-items: center; }
+  canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; touch-action: none; }
+</style>
+</head>
+<body>
+<canvas id="game" width="384" height="216" aria-label="Pixel Bear Adventure"></canvas>
+<script src="src/config.js"></script>
+<script src="src/biomes.js"></script>
+<script src="src/level.js"></script>
+<script src="src/levels/whispering-woods.js"></script>
+<script src="src/levels/world-1.js"></script>
+<script src="src/levels/world-2.js"></script>
+<script src="src/levels/world-3.js"></script>
+<script src="src/levels/world-4.js"></script>
+<script src="src/enemies.js"></script>
+<script src="src/bosses.js"></script>
+<script src="src/world.js"></script>
+<script src="src/sprites.js"></script>
+<script src="src/creatures.js"></script>
+<script src="assets/manifest.js"></script>
+<script src="src/assets.js"></script>
+<script src="src/background.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/particles.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/input.js"></script>
+<script src="src/save.js"></script>
+<script src="src/map.js"></script>
+<script src="src/game.js"></script>
+<script>
+  PBA.game = new PBA.Game(document.getElementById('game'));
+  PBA.game.start();
+</script>
+</body>
+</html>
