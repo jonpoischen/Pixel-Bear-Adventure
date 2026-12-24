@@ -1,13 +1,19 @@
-/* Progress, kept in this browser. Best results only ever improve. */
+/* Progress, kept in this browser. Best results only ever improve. `letters` has
+ * one bit per letter of P-I-X-E-L, added up over every visit. The 20-level
+ * version had different levels, so its save is left alone under its own key. */
 (function (root) {
   'use strict';
   const PBA = root.PBA;
-  const KEY = 'pba-save';
+  const KEY = 'pba-save-70';
 
   class Save {
     constructor() {
-      this.data = { levels: {}, at: 0, all: false };
+      this.data = { levels: {}, at: 0, all: false, escaped: false };
       try { Object.assign(this.data, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* storage may be blocked */ }
+      const d = this.data; // a damaged save must not stop the game
+      if (!d.levels || typeof d.levels !== 'object') d.levels = {};
+      if (Object.keys(d.levels).length) d.escaped = true; // already out in the world
+      if (!(d.at >= 0 && d.at < PBA.LEVEL_ORDER.length)) d.at = 0;
     }
     write() { try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { /* storage may be blocked */ } }
     get(id) { return this.data.levels[id] || null; }
@@ -16,7 +22,7 @@
     record(id, r) {
       const old = this.get(id);
       this.data.levels[id] = {
-        honey: Math.max(r.honey, old ? old.honey : 0), total: r.total,
+        letters: r.letters | ((old && old.letters) || 0), falls: old && old.falls !== undefined ? Math.min(old.falls, r.falls) : r.falls,
         pot: r.pot || !!(old && old.pot), time: old ? Math.min(old.time, r.time) : r.time,
       };
       this.write();

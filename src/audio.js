@@ -32,6 +32,15 @@
     snow: { bpm: 120, chords: 'G C D G G Am D G', lead: [
       'D6:1 B5:1 G5:2 A5:1 B5:1 D5:2', 'E5:1 G5:1 C6:2 B5:1 A5:1 G5:2', 'A5:1 F#5:1 D5:2 E5:1 F#5:1 A5:2', 'B5:4 G5:2 D5:2',
       'D6:1 B5:1 G5:2 E6:1 D6:1 B5:2', 'C6:1 A5:1 E5:2 G5:1 A5:1 C6:2', 'B5:2 A5:1 G5:1 F#5:2 A5:2', 'G5:4 -:4'] },
+    desert: { bpm: 118, chords: 'E F E Am E F Dm E', lead: [
+      'E5:2 F5:1 G#5:1 A5:2 G#5:1 F5:1', 'F5:1 E5:1 F5:1 A5:1 G#5:2 F5:2', 'E5:1 F5:1 E5:1 D5:1 E5:4', 'C5:2 B4:1 C5:1 D5:1 C5:1 B4:1 A4:1',
+      'B5:2 A5:1 G#5:1 A5:1 G#5:1 F5:1 E5:1', 'A5:3 G#5:1 F5:2 E5:2', 'F5:1 E5:1 D5:1 C5:1 D5:2 F5:2', 'E5:4 -:2 B4:2'] },
+    castle: { bpm: 124, chords: 'Am E Am Dm F E Dm E', lead: [
+      'A4:1 C5:1 E5:1 C5:1 A5:2 E5:2', 'G#5:1 E5:1 B4:1 E5:1 G#5:2 -:2', 'A5:1 G#5:1 A5:1 E5:1 C5:2 A4:2', 'D5:1 F5:1 A5:1 F5:1 D6:2 -:2',
+      'C6:2 A5:1 F5:1 C6:1 B5:1 A5:2', 'B5:1 G#5:1 E5:1 G#5:1 B5:2 E5:2', 'F5:1 E5:1 D5:1 F5:1 A5:1 G#5:1 A5:1 F5:1', 'E5:3 D#5:1 E5:2 -:2'] },
+    space: { bpm: 104, chords: 'C D Em Em F G Am G', lead: [
+      'G5:3 C6:1 B5:2 G5:2', 'A5:3 D6:1 F#5:4', 'G5:1 B5:1 E6:3 D6:1 B5:2', 'B5:2 -:2 E5:1 G5:1 B5:2',
+      'C6:3 A5:1 F5:2 A5:2', 'D6:3 B5:1 G5:2 B5:2', 'E6:2 D6:1 C6:1 B5:2 A5:2', 'B5:4 -:2 D5:2'] },
     boss: { bpm: 160, chords: 'Am Am Am E F E Dm Am', lead: [
       'A4:1 A4:1 C5:1 A4:1 D5:1 A4:1 D#5:2', 'E5:1 E5:1 D#5:1 D5:1 C5:2 B4:2', 'A4:1 A4:1 C5:1 A4:1 E5:1 A4:1 F5:2', 'E5:1 G5:1 F5:1 E5:1 D5:2 G#4:2',
       'F5:2 A5:1 F5:1 C6:2 A5:2', 'E5:2 G#5:1 E5:1 B5:2 G#5:2', 'A5:1 G5:1 F5:1 E5:1 D5:1 C5:1 B4:1 G#4:1', 'A4:4 E5:2 G#4:2'] },
@@ -118,18 +127,43 @@
       const b = this.sfxBus, T = (o) => this.tone(b, o), N = (o) => this.hiss(b, o);
       const seq = (notes, step, o) => notes.forEach((n, i) => T(Object.assign({ f: freq(n), at: i * step }, o)));
       switch (name) {
+        case 'grab': T({ type: 'sine', f: 180, f2: 620, len: 0.24, vol: 0.26 }); T({ type: 'triangle', f: 270, f2: 930, at: 0.04, len: 0.22, vol: 0.12 }); break;
+        case 'fling': T({ type: 'sine', f: 700, f2: 140, len: 0.2, vol: 0.28 }); N({ len: 0.14, vol: 0.14, type: 'bandpass', f: 1500 }); break;
+        case 'forceMiss': T({ type: 'sine', f: 240, f2: 170, len: 0.1, vol: 0.14 }); break;
+        case 'turned': T({ type: 1, f: 500, f2: 1500, len: 0.12, vol: 0.18 }); T({ type: 'sine', f: 900, f2: 300, at: 0.05, len: 0.14, vol: 0.16 }); break;
+        case 'knock': N({ len: 0.1, vol: 0.24, type: 'lowpass', f: 1400 }); T({ type: 'square', f: 300, f2: 70, len: 0.16, vol: 0.2 }); T({ type: 0, f: 700, f2: 1300, at: 0.06, len: 0.1, vol: 0.12 }); break;
+        case 'thump': N({ len: 0.09, vol: 0.2, type: 'lowpass', f: 420 }); T({ type: 'sine', f: 120, f2: 50, len: 0.12, vol: 0.3 }); break;
+        case 'charge': T({ type: 'sine', f: 160, f2: 760, len: 0.8, vol: 0.12 }); T({ type: 'triangle', f: 80, f2: 380, len: 0.8, vol: 0.08 }); break;
+        case 'charged': T({ type: 'square', f: 990, len: 0.05, vol: 0.09 }); T({ type: 'square', f: 1480, at: 0.05, len: 0.1, vol: 0.09 }); break;
+        case 'hurl': T({ type: 'sawtooth', f: 900, f2: 90, len: 0.3, vol: 0.2 }); N({ len: 0.26, vol: 0.24, type: 'bandpass', f: 1100 }); break;
+        case 'rune': T({ type: 'sine', f: 520, len: 0.3, vol: 0.18 }); T({ type: 'sine', f: 780, at: 0.08, len: 0.4, vol: 0.14 }); break;
+        case 'bull': T({ type: 'square', f: 660, len: 0.07, vol: 0.14 }); T({ type: 'square', f: 880, at: 0.07, len: 0.07, vol: 0.14 }); T({ type: 'square', f: 1320, at: 0.14, len: 0.16, vol: 0.14 }); break;
+        case 'smash': N({ len: 0.5, vol: 0.34, type: 'lowpass', f: 900 }); T({ type: 'sine', f: 120, f2: 40, len: 0.4, vol: 0.34 }); break;
+        case 'plug': T({ type: 'triangle', f: 440, len: 0.1, vol: 0.2 }); T({ type: 'triangle', f: 660, at: 0.09, len: 0.1, vol: 0.2 }); T({ type: 'triangle', f: 880, at: 0.18, len: 0.28, vol: 0.2 }); break;
+        case 'plate': T({ type: 'square', f: 200, len: 0.05, vol: 0.14 }); T({ type: 'square', f: 400, at: 0.06, len: 0.08, vol: 0.14 }); break;
+        case 'door': N({ len: 0.4, vol: 0.12, type: 'bandpass', f: 500 }); T({ type: 'sawtooth', f: 70, f2: 160, len: 0.38, vol: 0.1 }); break;
+        case 'zap': N({ len: 0.18, vol: 0.18, f: 3000 }); T({ type: 'sawtooth', f: 1400, f2: 120, len: 0.16, vol: 0.12 }); break;
+        case 'alarm': for (let i = 0; i < 4; i++) { T({ type: 0, f: 620, at: i * 0.5, len: 0.22, vol: 0.11 }); T({ type: 0, f: 460, at: i * 0.5 + 0.25, len: 0.22, vol: 0.11 }); } break;
         case 'jump': T({ type: 0, f: 260, f2: 560, len: 0.14, vol: 0.2 }); break;
         case 'doubleJump': T({ type: 1, f: 420, f2: 900, len: 0.16, vol: 0.2 }); N({ len: 0.09, vol: 0.05, f: 3500 }); break;
         case 'land': N({ len: 0.06, vol: 0.12, type: 'lowpass', f: 700 }); break;
         case 'step': N({ len: 0.025, vol: 0.035, type: 'bandpass', f: 1400 }); break;
         case 'stomp': T({ type: 'square', f: 340, f2: 90, len: 0.13, vol: 0.2 }); T({ type: 0, f: 520, f2: 1050, at: 0.05, len: 0.12, vol: 0.16 }); N({ len: 0.08, vol: 0.18, type: 'lowpass', f: 1600 }); break;
-        case 'drop': { // consecutive drops climb a little scale
-          const now = this.ctx.currentTime;
-          this.chain = now - (this.lastDrop || 0) < 0.8 ? Math.min((this.chain || 0) + 1, 7) : 0;
-          this.lastDrop = now;
-          const n = ['C6', 'D6', 'E6', 'G6', 'A6', 'C7', 'D7', 'E7'][this.chain];
-          T({ type: 0, f: freq(n), len: 0.07, vol: 0.13 }); T({ type: 0, f: freq(n) * 1.5, at: 0.055, len: 0.16, vol: 0.13 }); break;
+        case 'letter0': case 'letter1': case 'letter2': case 'letter3': case 'letter4': { // the word climbs a scale
+          const n = ['C6', 'D6', 'E6', 'G6', 'A6'][+name[6]];
+          T({ type: 0, f: freq(n), len: 0.09, vol: 0.16 }); T({ type: 0, f: freq(n) * 1.5, at: 0.07, len: 0.22, vol: 0.16 }); T({ type: 'triangle', f: freq(n) / 2, len: 0.2, vol: 0.2 }); break;
         }
+        case 'pixel': seq(['C6', 'D6', 'E6', 'G6', 'A6', 'C7', 'A6', 'C7'], 0.08, { type: 0, len: 0.24, vol: 0.17 }); seq(['C4', 'G4', 'C5'], 0.16, { type: 'triangle', len: 0.3, vol: 0.28 }); break;
+        case 'barrel': T({ type: 'triangle', f: 190, f2: 110, len: 0.12, vol: 0.34 }); N({ len: 0.06, vol: 0.12, type: 'lowpass', f: 900 }); break;
+        case 'blast': N({ len: 0.26, vol: 0.32, type: 'lowpass', f: 1100 }); T({ type: 'sine', f: 190, f2: 42, len: 0.24, vol: 0.5 }); T({ type: 1, f: 300, f2: 900, at: 0.03, len: 0.22, vol: 0.1 }); break;
+        case 'portal': T({ type: 'sine', f: 300, f2: 1300, len: 0.2, vol: 0.22 }); T({ type: 1, f: 450, f2: 1950, len: 0.2, vol: 0.07 }); break;
+        case 'portalOut': T({ type: 'sine', f: 1300, f2: 420, at: 0.08, len: 0.2, vol: 0.18 }); break;
+        case 'board': T({ type: 'triangle', f: 140, f2: 260, len: 0.22, vol: 0.34 }); N({ len: 0.2, vol: 0.07, type: 'bandpass', f: 700 }); break;
+        case 'rumble': N({ len: 0.9, vol: 0.34, type: 'lowpass', f: 220 }); for (let i = 0; i < 5; i++) T({ type: 'sine', f: 62 - i * 3, at: i * 0.15, len: 0.16, vol: 0.4 }); break;
+        case 'slam': T({ type: 'sine', f: 120, f2: 40, len: 0.14, vol: 0.4 }); N({ len: 0.09, vol: 0.16, type: 'lowpass', f: 700 }); break;
+        case 'crack': for (let i = 0; i < 4; i++) { N({ at: i * 0.13, len: 0.05, vol: 0.2, f: 3000 }); T({ type: 'square', f: 1500 - i * 160, at: i * 0.13, len: 0.03, vol: 0.09 }); } break;
+        case 'shatter': N({ len: 0.4, vol: 0.28, f: 3200 }); seq(['E7', 'C7', 'G6', 'D7', 'A6', 'E6'], 0.05, { type: 'sine', len: 0.22, vol: 0.14 }); break;
+        case 'ufo': for (let i = 0; i < 9; i++) T({ type: 'sine', f: i & 1 ? 620 : 430, f2: i & 1 ? 430 : 620, at: i * 0.2, len: 0.21, vol: 0.2, attack: 0.02 }); break;
         case 'pot': seq(['G5', 'C6', 'E6', 'G6', 'C7', 'E7'], 0.075, { type: 0, len: 0.24, vol: 0.17 }); break;
         case 'hurt': T({ type: 'sawtooth', f: 420, f2: 110, len: 0.24, vol: 0.2 }); N({ len: 0.1, vol: 0.14, type: 'lowpass', f: 1200 }); break;
         case 'die': seq(['E5', 'D#5', 'D5', 'A4', 'E4'], 0.1, { type: 0, len: 0.18, vol: 0.19 }); break;

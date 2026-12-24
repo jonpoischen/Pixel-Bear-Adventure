@@ -75,8 +75,14 @@
     swimGravity: 330,
     swimSink: 62,
     swimStroke: 150,
+    blastSpeed: 390, // out of a barrel
+    sandSpeed: 46, // wading through quicksand
+    sandSink: 30,
+    sandHop: 215,
+    beltSpeed: 52,
+    crumbleTime: 0.5,
     hearts: 3,
-    invulnerable: 1.4,
+    invulnerable: 1.2,
     hurtLock: 0.24,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

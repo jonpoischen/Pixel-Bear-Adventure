@@ -141,6 +141,9 @@
     /* 19 */ bear({ legs: 'tuck', body: -2, front: 'up', back: 'up', arms: -1, eyes: 'happy', mouth: true }),
     /* 20 */ bear({ legs: 'step', body: -1, front: 'flapOut', back: 'flapOut', eyes: 'wide', mouth: true }),
     /* 21 */ bear({ legs: 'step', body: -1, front: 'flapDown', back: 'flapDown', eyes: 'wide', mouth: true }),
+    // Bear Force: a paw held out, straining a little.
+    /* 22 */ bear({ legs: 'step', front: 'fwd', back: 'back' }),
+    /* 23 */ bear({ legs: 'step', front: 'fwd', back: 'back', arms: -1, eyes: 'up' }),
   ];
   const BEAR_ANIMS = {
     idle: { frames: [0, 0, 1, 1, 0, 0, 1, 1, 0, 2, 1, 1, 0, 0, 1, 1, 5, 5, 1, 1], fps: 3.4 },
@@ -154,7 +157,10 @@
     hurt: { frames: [16], fps: 1 },
     die: { frames: [16, 16, 17], fps: 5, once: true },
     cheer: { frames: [18, 19, 19, 18], fps: 7 },
+    push: { frames: [22, 23], fps: 5 },
   };
+  // The lighter browns of the original spritesheets.
+  const FUR = { k: '#734a21', j: '#8c6339', o: '#a57b52' };
   // Peppermint is the same bear in the original's own white palette.
   const POLAR = { k: 'l', j: 'm', o: 'r' };
 
@@ -231,15 +237,6 @@
   const bee = (wing, dy) => new Grid(20, 20).put(WINGS[wing], 2, 3 + dy).put(BEE_BODY, 2, 8 + dy);
 
   /* ------------------------------- Pickups -------------------------------- */
-  function honey(phase) {
-    const g = grid([
-      '...ff...', '...fYf..', '..fYYf..', '.fYYYYf.', '.fYYYYf.', 'fYYYYYOf', 'fYYYYYOf', 'fYYYYOOf', '.fOOOOf.', '..ffff..',
-    ]);
-    g.set(2, 4, 'H'); g.set(1, 5, 'H'); g.set(1, 6, 'H'); g.set(2, 5, 'r');
-    if (phase >= 0) // a glint sweeps across the drop
-      for (let y = 0; y < 10; y++) for (let x = 0; x < 8; x++) if (x + y === 4 + phase * 3 && 'YOH'.includes(g.get(x, y))) g.set(x, y, 'r');
-    return g;
-  }
   const POT = [
     '...ffffffffff...',
     '..fHHYYYYYYOOf..',
@@ -387,7 +384,6 @@
 
   /** Bakes the whole map into wide strips. Each solid pixel asks how far it is
    *  from open air and takes that depth from the original grass profile. */
-  const SPIKES = ['................', '..S.....S.....S.', '..S.....S.....S.', '.fSf...fSf...fSf', '.fSf...fSf...fSf', '.fSsf..fSsf..fSs', 'fSSsf.fSSsf.fSSs', 'fSSsf.fSSsf.fSSs', 'fSSssffSSssffSSs', 'ffffffffffffffff'];
   const mix = (a, b, u) => a.map((v, i) => Math.round(v + (b[i] - v) * u));
   /** Colour table for a biome: terrain letters plus calmer 'deep' versions. */
   function terrainRgb(biome) {
@@ -399,7 +395,7 @@
   }
 
   function bakeTerrain(level, plankCells, from = 0, to = level.pxW) {
-    const RGB = terrainRgb(level.biome);
+    const RGB = terrainRgb(level.biome), biome = PBA.BIOMES[level.biome] || {};
     const T = PBA.TILE, S = PBA.TILES, CHUNK = 32 * T, chunks = [];
     const open = (tx, ty) => { const t = level.get(tx, ty); return t !== S.SOLID && !(ty >= level.h); };
     for (let cx = Math.floor(from / CHUNK) * CHUNK; cx < to; cx += CHUNK) {
@@ -414,6 +410,9 @@
             const shade = level.solid(tx, ty - 1) && y < 5 ? 'y' : CAVE[y & 7][x];
             put(lx + x, ty * T + y, RGB['cave' + shade]);
           }
+        }
+        if (t === S.SAND) { // quicksand: rippled, darker than the ground
+          for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const v = Math.sin((cx + lx + x) * 0.2 + Math.sin((ty * T + y) * 0.5) * 2) + ((x + y) & 1) * 0.3; put(lx + x, ty * T + y, v > 0.9 ? RGB.p : v < -0.6 ? RGB.v : RGB.h); }
         }
         if (t !== S.SOLID) continue;
         const N = open(tx, ty - 1), E = open(tx + 1, ty), So = open(tx, ty + 1), W = open(tx - 1, ty);
@@ -436,7 +435,7 @@
           if ((N && W && x + y === 0) || (N && E && e + y === 0) || (So && W && x + s === 0) || (So && E && e + s === 0)) continue;
           if ((N && W && x + y === 1) || (N && E && e + y === 1) || (So && W && x + s === 1) || (So && E && e + s === 1)) depth = 0;
           const deep = above * T + y > 54 + [0, 1, 2, 3, 3, 4, 3, 2, 2, 1, 0, 0, 1, 1, 1, 0][wx & 15] ? 'deep' : '';
-          let col = RGB[depth < 8 ? GRASS[depth][along & 15] : deep + EARTH[(wy + 8) & 15][wx & 15]];
+          let col = biome.blocks ? masonry(biome, RGB, wx, wy, N ? y : 99, depth) : RGB[depth < 8 ? GRASS[depth][along & 15] : deep + EARTH[(wy + 8) & 15][wx & 15]];
           // Slippery ground wears a pale glaze with hard glints.
           if (level.slippery && N && y > 0 && y < 6) col = y < 3 && (wx + y * 2) % 23 < 5 ? [255, 255, 255] : y < 4 ? mix(RGB[3], [150, 215, 245], 0.35) : col;
           put(lx + x, wy, col);
@@ -445,7 +444,13 @@
       g.putImageData(img, 0, 0);
       for (let ty = 0; ty < level.h; ty++) for (let lx = 0; lx < w; lx += T) {
         const tx = (cx + lx) / T;
-        if (level.get(tx, ty) === S.SPIKE) grid(SPIKES).paint(g, lx, ty * T + 6);
+        if (level.get(tx, ty) === S.SPIKE) {
+          PBA.SPIKES[level.spikeDir(tx, ty)].paint(g, lx, ty * T);
+          if (level.loneSpike && level.loneSpike(tx, ty)) { // nothing to grow from: they sit on an iron bar
+            const l = level.loneSpike(tx - 1, ty) ? 0 : 1, r = level.loneSpike(tx + 1, ty) ? 0 : 1, y = (ty + 1) * T - 1, bar = (a, b, c, d, col) => { g.fillStyle = col; g.fillRect(lx + a, y + b, c, d); };
+            bar(0, 0, T, 5, '#0b0704'); bar(l, 1, T - l - r, 3, '#6b6880'); bar(l, 1, T - l - r, 1, '#a5a2b8'); bar(7, 2, 2, 1, '#0b0704');
+          }
+        }
         if (level.get(tx, ty) !== S.PLANK) continue;
         const l = level.get(tx - 1, ty) !== S.PLANK && !level.solid(tx - 1, ty), r = level.get(tx + 1, ty) !== S.PLANK && !level.solid(tx + 1, ty);
         plankCells[l ? 0 : r ? 2 : 1].paint(g, lx, ty * T);
@@ -454,6 +459,56 @@
     }
     return chunks;
   }
+  /** Dressed stone for pyramids, castles and space stations. `top` is the depth
+   *  below an open surface, `depth` below any open side. */
+  function masonry(biome, C, wx, wy, top, depth) {
+    if (depth === 0) return C[2];
+    if (top < 3) return C[3];
+    if (top === 3 || (top === 4 && (wx >> 1) % 4)) return C.a;
+    const row = wy >> 4, x = (wx + (row & 1) * 16) & 31, y = wy & 15, id = hash(((wx + (row & 1) * 16) >> 5) + 7, row);
+    if (y === 15 || x === 31) return C.v;
+    if (y === 0 || x === 0) return C.r;
+    if (biome.panels) { // riveted plates with a status light here and there
+      if ((x === 3 || x === 27) && (y === 3 || y === 11)) return C.v;
+      if (id > 0.8 && y > 5 && y < 9 && x > 8 && x < 22) return x % 4 === 0 ? C.v : x < 8 + (id - 0.8) * 70 ? C[3] : C.a;
+      return y > 12 || x > 28 ? C.h : C.p;
+    }
+    if (biome.glyphs && id > 0.72) { // carved signs: an eye, a bird, water, a sun
+      const sign = [['.####.', '#.##.#', '.####.', '..#...'], ['.##...', '.###..', '..####', '..#.#.'], ['#.#.#.', '.#.#.#', '#.#.#.', '.#.#.#'], ['..##..', '.####.', '.####.', '..##..']][Math.floor(id * 97) & 3];
+      const gx = (x - 9) >> 1, gy = (y - 4) >> 1;
+      if (gx >= 0 && gy >= 0 && gy < 4 && sign[gy][gx] === '#') return C.v;
+    }
+    if (y > 12 || x > 28) return C.h;
+    return hash(wx >> 1, wy >> 1) > 0.93 ? C.h : hash(wx, wy >> 1) > 0.985 ? C.r : C.p;
+  }
+
+  /** The rock wall behind underground stretches of outdoor levels. Cave biomes
+   *  already have a wall of their own in the distance. */
+  function bakeBack(level) {
+    const biome = PBA.BIOMES[level.biome], T = PBA.TILE, CHUNK = 32 * T, out = [];
+    if (biome.cave || !level.back.some((v) => v)) return out;
+    const [base, seam, light] = biome.rock.map(rgb), dark = mix(seam, [10, 6, 14], 0.45), back = (x, y) => x >= 0 && y >= 0 && x < level.w && y < level.h && level.back[y * level.w + x];
+    for (let cx = 0; cx < level.pxW; cx += CHUNK) {
+      const w = Math.min(CHUNK, level.pxW - cx), [c, g] = canvas(w, level.pxH), img = g.createImageData(w, level.pxH), d = img.data;
+      let any = false;
+      for (let ty = 0; ty < level.h; ty++) for (let tx = cx / T; tx < (cx + w) / T; tx++) {
+        if (!back(tx, ty) || level.solid(tx, ty)) continue;
+        any = true;
+        const shade = level.solid(tx, ty - 1), l = level.solid(tx - 1, ty), rr = level.solid(tx + 1, ty);
+        for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+          const wx = tx * T + x, wy = ty * T + y, row = wy >> 3, bx = (wx + (row & 1) * 8) & 15;
+          const near = Math.min(shade ? y : 99, l ? x : 99, rr ? 15 - x : 99);
+          const col = near < 4 || (near < 7 && (wx + wy) & 1) ? dark : (wy & 7) === 7 || bx === 15 ? seam : hash(wx >> 1, wy >> 1) > 0.96 ? light : base;
+          const i = (wy * w + wx - cx) * 4;
+          d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
+        }
+      }
+      if (!any) continue;
+      g.putImageData(img, 0, 0);
+      out.push({ x: cx, img: c });
+    }
+    return out;
+  }
   /** The false wall over a secret: the same terrain baked as if the cave were
    *  solid, so it blends in perfectly, plus a few telltale cracks. The margin
    *  covers the grass that lines the inside of the cave. */
@@ -461,6 +516,7 @@
     const M = 8, S = PBA.TILES, [c, g] = canvas(s.w + M, s.h + M * 2);
     const filled = { biome: level.biome, w: level.w, h: level.h, pxW: level.pxW, pxH: level.pxH, get: (x, y) => { const t = level.get(x, y); return t === S.CAVE ? S.SOLID : t; } };
     filled.solid = (x, y) => filled.get(x, y) === S.SOLID;
+    filled.spikeDir = (x, y) => level.spikeDir(x, y);
     for (const k of bakeTerrain(filled, planks, s.x, s.x + s.w + M)) g.drawImage(k.img, k.x - s.x, M - s.y);
     grid(['..2....', '..22...', '...2.2.', '..222..', '.2..2..', '....22.', '.....2.']).paint(g, 9, M + s.h - 22);
     return { img: c, y: s.y - M };
@@ -468,14 +524,18 @@
 
   PBA.buildSprites = function () {
     const S = {};
-    S.bear = sheet(BEAR, { ax: 10, ay: 20, anims: BEAR_ANIMS });
+    S.bear = sheet(BEAR, { ax: 10, ay: 20, anims: BEAR_ANIMS }, FUR);
+    S.bearRim = sheet(BEAR.map((b) => {
+      const g = new Grid(b.w + 2, b.h + 2), on = (x, y) => { const c = x >= 0 && y >= 0 && x < b.w && y < b.h && b.get(x, y); return c && c !== '.'; };
+      for (let y = -1; y <= b.h; y++) for (let x = -1; x <= b.w; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) g.set(x + 1, y + 1, 'p');
+      return g;
+    }), { ax: 11, ay: 21 });
     S.peppermint = sheet(BEAR, { ax: 10, ay: 20, anims: BEAR_ANIMS }, POLAR);
     S.slime = sheet([slime(16, 13), slime(18, 11), slime(19, 10), slime(17, 12), slime(14, 15, { gulp: true }), slime(15, 14), slime(21, 5, { flat: true })],
       { ax: 12, ay: 22, anims: { walk: { frames: [0, 1, 2, 3, 4, 5], fps: 6 / ((Math.PI * 2) / 6) }, squashed: { frames: [6], fps: 1 } } });
     S.mushroom = sheet([mushroom(SHOE.c, 0), mushroom(SHOE.a, -1, 1), mushroom(SHOE.b, -1), mushroom(SHOE.a, 0, -1), flatMushroom],
       { ax: 10, ay: 22, anims: { walk: { frames: [0, 1, 2, 3], fps: 8 }, squashed: { frames: [4], fps: 1 } } });
     S.bee = sheet([bee(0, 0), bee(1, 0), bee(0, 1), bee(1, 1)], { ax: 10, ay: 17, anims: { walk: { frames: [0, 1, 0, 1, 2, 3, 2, 3], fps: 22 }, squashed: { frames: [1], fps: 1 } } });
-    S.honey = sheet([-1, 0, 1, 2, 3].map(honey), { ax: 4, ay: 5, anims: { idle: { frames: [0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4], fps: 11 } } });
     S.pot = sheet([grid(POT)]);
     S.heart = sheet([grid(HEART)], { ax: 0, ay: 0 });
     S.heartEmpty = sheet([grid(HEART)], { ax: 0, ay: 0 }, HEART_EMPTY);
@@ -510,8 +570,8 @@
     recolour('duskflower', grid(FLOWER), { r: '#ffe3f4', t: '#c0504a', a: '#8f3040' });
     recolour('tuftdusk', grid(TUFT), { 3: '#f2a03e', a: '#bb3448' });
     recolour('snowtuft', grid(TUFT), { 3: '#f6fcff', a: '#b6dcf0' });
-    if (PBA.buildCreatures) Object.assign(S, PBA.buildCreatures());
+    Object.assign(S, PBA.buildCreatures(), PBA.buildMonsters(), PBA.buildProps());
     return S;
   };
-  Object.assign(PBA, { makeCanvas: canvas, hash, Grid, grid, sheet, bakeTerrain, bakeCurtain, hexToRgb: rgb });
+  Object.assign(PBA, { makeCanvas: canvas, hash, Grid, grid, sheet, bakeTerrain, bakeBack, bakeCurtain, hexToRgb: rgb });
 })(window);

@@ -43,6 +43,9 @@
     }
     snow(x, y) { this.add({ kind: 'dot', x, y, vx: rnd(-22, -4), vy: rnd(22, 46), life: rnd(4, 6), size: pick([1, 1, 2]), sway: rnd(0, 6), color: '#ffffff' }); }
     mote(x, y) { this.add({ kind: 'dot', x, y, vx: rnd(-5, 5), vy: rnd(-6, 2), life: rnd(2, 4), size: 1, sway: rnd(0, 6), color: '#c9b48a' }); }
+    grit(x, y) { this.add({ kind: 'dot', x, y, vx: rnd(-130, -70), vy: rnd(-4, 10), life: rnd(0.8, 1.8), size: 1, sway: rnd(0, 6), color: pick(['#fff0c0', '#e8b25a', '#ffe49a']) }); }
+    wisp(x, y) { this.add({ kind: 'dot', x, y, vx: rnd(-16, -5), vy: rnd(-5, 1), life: rnd(3, 5), size: pick([1, 2]), sway: rnd(0, 6), color: pick(['#8fa38a', '#7a6f9a', '#b9e08a']) }); }
+    comet(x, y) { for (let i = 0; i < 9; i++) this.add({ kind: 'dot', x: x + i * 2, y: y - i, vx: -170, vy: 85, life: 0.7 - i * 0.05, size: i < 2 ? 2 : 1, color: i < 3 ? '#fffff8' : '#8fa3dc' }); }
     bubble(x, y) { this.add({ kind: 'bubble', x: x + rnd(-5, 5), y: y + rnd(-4, 4), vy: rnd(-34, -18), life: rnd(0.5, 1), sway: rnd(0, 6), color: '#dff8ff' }); }
     heart(x, y) { this.add({ kind: 'heart', x: x + rnd(-6, 6), y, vy: -18, life: 1.2, sway: rnd(0, 6), color: PAL.P }); }
     splash(x, y) { for (let i = 0; i < 9; i++) this.add({ x: x + rnd(-6, 6), y, vx: rnd(-46, 46), vy: rnd(-110, -40), g: 330, life: rnd(0.3, 0.5), size: pick([1, 2]), color: pick(['#ffffff', '#a8eef0', '#58cfe0']) }); }

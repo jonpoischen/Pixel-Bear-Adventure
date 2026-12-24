@@ -11,15 +11,21 @@
   PBA.clock = clock;
   const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 
-  const SWAY = new Set(['flower', 'tulip', 'tuft', 'hibiscus', 'duskflower', 'tuftdusk', 'snowtuft', 'seaweed', 'fern']);
+  const SWAY = new Set(['flower', 'tulip', 'tuft', 'hibiscus', 'duskflower', 'tuftdusk', 'snowtuft', 'seaweed', 'fern', 'gravetuft', 'sandtuft', 'spaceflower']);
 
+  const DIM = new Set(['mossy', 'tidecave', 'crystal', 'icecave', 'aurora', 'pyramid', 'grave', 'castle', 'space', 'station']);
   class Camera {
-    constructor(level) { this.level = level; this.x = this.y = this.look = 0; this.shake = 0; }
+    constructor(level) { this.level = level; this.x = this.y = this.look = 0; this.shake = 0;
+      // On the way down the view looks further below the bear.
+      this.feet = level.tall && level.goal && level.goal.y > level.spawn.y + VH ? 92 : FEET_Y;
+      // Peppermint's arenas are framed so that she never leaves the picture.
+      if (level.peppermint) { this.feet = 186; this.stay = level.spawn.y - this.feet; }
+    }
     clampX(x) { return Math.max(0, Math.min(this.level.pxW - VW, x)); }
     clampY(y) { return Math.max(0, Math.min(this.level.pxH - VH, y)); }
     snap(p) {
       this.look = p.face * 30; this.floor = p.y;
-      this.x = this.clampX(p.x + this.look - VW / 2); this.y = this.clampY(p.y - FEET_Y);
+      this.x = this.clampX(p.x + this.look - VW / 2); this.y = this.clampY(p.y - this.feet); this.still = false;
     }
     update(p, dt) {
       this.look += (p.face * (Math.abs(p.vx) > 20 ? 46 : 30) - this.look) * ease(2.6, dt);
@@ -27,7 +33,9 @@
       // Vertical follow waits for a landing, so ordinary hops do not bob the view.
       if (p.grounded || p.y > this.floor) this.floor = p.y;
       else if (p.y < this.floor - 66) this.floor = p.y + 66;
-      this.y = this.clampY(this.y + (this.floor - FEET_Y - this.y) * ease(p.y > this.floor - 1 && p.vy > 150 ? 11 : 5, dt));
+      if (this.still && this.stay !== undefined) this.y += (this.stay - this.y) * ease(5, dt);
+      else this.y = this.clampY(this.y + (this.floor - this.feet - this.y) * ease(p.y > this.floor - 1 && p.vy > 150 ? 11 : 5, dt));
+      if (this.stay !== undefined) this.y = Math.max(this.stay - 100, Math.min(this.stay, this.y));
       this.shake = Math.max(0, this.shake - dt);
     }
     get px() { return Math.round(this.clampX(this.x + (this.shake > 0 ? Math.sin(this.shake * 90) * this.shake * 9 : 0))); }
@@ -46,7 +54,7 @@
       this.state = 'loading';
       this.t = 0;
       this.fade = null; // { dir, t, then }
-      this.fx = { t: 0, heartPop: 0, honeyPop: 0, freeze: 0 };
+      this.fx = { t: 0, heartPop: 0, letterPop: 0, letter: 0, freeze: 0 };
       window.addEventListener('resize', () => this.resize());
       window.addEventListener('blur', () => this.autoPause());
       document.addEventListener('visibilitychange', () => { if (document.hidden) this.autoPause(); });
@@ -66,7 +74,22 @@
       const order = { bigtree: 0, bigorange: 0, bigpine: 0, palm: 0, tree: 1, orange: 1, pine: 1, fence: 2, bush: 3, orangebush: 3, snowbush: 3, fern: 3 };
       this.decor = this.level.decor.slice().sort((a, b) => (order[a.kind] ?? 4) - (order[b.kind] ?? 4));
       if (this.biome.hang) this.hangRock();
-      this.water = this.findWater();
+      this.posts = PBA.LabView.posts(this.level);
+      for (const e of this.level.enemies) if (e.type === 'crusher' || e.type === 'spider') e.hang = this.roofOver(e.x, e.y - (e.type === 'crusher' ? 31 : 12));
+      this.stage = new PBA.Stage(this.level, S, this.biome, this.terrain);
+      this.water = this.stage.pools(PBA.TILES.WATER);
+      // Tall levels rest on their floor; the sky slides by slowly on the climb.
+      const L = this.level, rise = L.pxH - VH;
+      this.sky = L.tall ? { rest: rise, k: Math.min(1, 420 / Math.max(1, rise)) } : { rest: this.camera.stay ?? REST_CAM_Y, k: 1 };
+    }
+    /** Where a chain or thread that starts at (x, y) is fastened; 0 is out of sight. */
+    roofOver(x, y) {
+      const tx = Math.floor(x / T);
+      let ty = Math.floor(y / T);
+      const barrel = this.level.barrels.find((b) => Math.abs(b.x - x) < 10 && b.y < y && b.y > y - 96); // hangs from a cannon
+      if (barrel) return barrel.y + 10;
+      while (ty >= 0 && !this.level.solid(tx, ty)) ty--;
+      return (ty + 1) * T;
     }
     /** Stalactites, icicles or crystals along the cave roof. */
     hangRock() {
@@ -77,19 +100,6 @@
         if (y && y < L.h && L.solid(x - 1, y - 1) && !L.solid(x - 1, y) && L.solid(x + 1, y - 1) && !L.solid(x + 1, y) && PBA.hash(x, 77) > 0.72) this.decor.push({ kind: this.biome.hang, x: x * T + 8, y: y * T });
       }
     }
-    /** Pools as rectangles of columns that share a surface and a bed. */
-    findWater() {
-      const L = this.level, W = PBA.TILES.WATER, out = [];
-      for (let x = 0; x < L.w; x++) for (let y = 0; y < L.h; y++) {
-        if (L.get(x, y) !== W || L.get(x, y - 1) === W) continue;
-        let h = 1;
-        while (L.get(x, y + h) === W) h++;
-        const prev = out.find((r) => r.x + r.w === x && r.y === y && r.h === h);
-        if (prev) prev.w++; else out.push({ x, y, w: 1, h, top: !L.solid(x, y - 1) });
-      }
-      return out;
-    }
-
     async start() {
       this.sprites = await PBA.loadAssets();
       this.logo = PBA.buildLogo();
@@ -128,7 +138,9 @@
       const volume = (label, key) => ({ label, value: () => s.settings[key], set: (v) => { s.settings[key] = v; s.settings.muted = false; s.apply(); } });
       this.menus = {
         title: new PBA.Menu([
-          { label: 'PLAY', action: () => this.fadeTo(() => this.toMap(this.save.data.at)) },
+          // A new game always starts in the laboratory; once he has escaped, it can be replayed from here.
+          { label: 'PLAY', action: () => this.fadeTo(() => (this.save.data.escaped ? this.toMap(this.save.data.at) : this.escape())) },
+          { label: 'THE ESCAPE', when: () => this.save.data.escaped, action: () => this.fadeTo(() => this.escape()) },
           { label: 'CONTROLS', action: () => (this.state = 'controls') },
           { label: soundLabel, action: () => s.toggleMute() },
         ], VW / 2, 96),
@@ -137,7 +149,7 @@
           { label: 'RESUME', action: () => this.resume() },
           { label: 'RESTART LEVEL', action: () => this.fadeTo(() => this.play()) },
           { label: 'SOUND', action: () => (this.state = 'sound') },
-          { label: 'WORLD MAP', action: () => this.fadeTo(() => this.toMap(this.map.at)) },
+          { label: () => (this.save.data.escaped ? 'WORLD MAP' : 'TITLE SCREEN'), action: () => this.fadeTo(() => (this.save.data.escaped ? this.toMap(this.map.at ?? this.save.data.at) : this.toTitle())) },
         ], VW / 2, 84, { w: 140, gap: 15 }),
         sound: new PBA.Menu([
           volume('MUSIC', 'music'), volume('EFFECTS', 'sfx'),
@@ -157,6 +169,7 @@
       this.sound.setDuck(0.8);
       this.sound.startMusic('woods');
     }
+    escape() { this.loadLevel('the-escape'); this.play(); }
     toMap(i, fresh) {
       this.state = 'map';
       this.map.enter(i, fresh);
@@ -216,6 +229,7 @@
           if (go === 'play') this.fadeTo(() => { this.loadLevel(this.map.id); this.play(); });
           else if (go === 'title') this.fadeTo(() => this.toTitle());
         } else if (input.queue.includes('restart') && (this.state === 'paused' || this.state === 'complete')) this.fadeTo(() => this.play());
+        else if (this.state === 'fall') { if (this.t - this.fallT > 6 || ((esc || input.queue.includes('enter') || input.queue.includes('space')) && this.t - this.fallT > 0.6)) this.fadeTo(() => this.toMap(this.save.data.at)); }
         else if (this.menus[this.state]) this.menus[this.state].handle(input, this.sound);
       }
       input.queue.length = 0;
@@ -228,7 +242,7 @@
       const fx = this.fx, w = this.world;
       fx.t += dt;
       fx.heartPop = Math.max(0, fx.heartPop - dt);
-      fx.honeyPop = Math.max(0, fx.honeyPop - dt);
+      fx.letterPop = Math.max(0, fx.letterPop - dt);
       if (this.state === 'title' || this.state === 'controls' || this.state === 'complete') {
         this.particles.update(dt);
         return;
@@ -240,10 +254,11 @@
       const sample = this.input.sample();
       w.step(dt, dark ? {} : sample);
       const p = w.player;
+      if (w.boss) this.camera.still = w.boss.dead;
       if (p.state !== 'dead') this.camera.update(p, dt);
       else {
         this.camera.shake = Math.max(0, this.camera.shake - dt);
-        if (p.stateT > (p.deathKind === 'pit' ? 0.15 : 0.6) && !this.fade) this.fadeTo(() => { w.respawn(); this.camera.snap(p); });
+        if (p.stateT > (p.deathKind === 'pit' ? 0.12 : 0.5) && !this.fade) this.fadeTo(() => { w.respawn(); this.camera.snap(p); });
       }
       for (const c of this.curtains) {
         const s = c.s, inside = p.x > s.x && p.x < s.x + s.w && p.y > s.y && p.y <= s.y + s.h;
@@ -251,7 +266,7 @@
       }
       if (p.state === 'win') {
         if (p.stateT > 0.3 && p.stateT < 2.8 && Math.random() < dt * 34) this.particles.petal(p.x + (Math.random() - 0.5) * 120, p.y - 20 - Math.random() * 40);
-        if (p.stateT > 3.6 && !this.fade) this.fadeTo(() => { this.state = 'complete'; this.particles.clear(); this.menus.complete.index = 0; });
+        if (this.level.extra) { if (p.stateT > 1.3 && !this.fade) this.fadeTo(() => { this.state = 'fall'; this.fallT = this.t; this.particles.clear(); }); } else if (p.stateT > 3.6 && !this.fade) this.fadeTo(() => { this.state = 'complete'; this.particles.clear(); this.menus.complete.index = 0; });
       }
       this.weather(dt);
       if (p.wet && Math.random() < dt * 5) this.particles.bubble(p.x, p.y - 10);
@@ -266,18 +281,45 @@
       else if (kind === 'ember') at(1.3, (x, y) => P.leaf(x, y + 30 + Math.random() * 60, [PAL.G, PAL.A, '#bb3448']));
       else if (kind === 'snow') at(11, (x, y) => P.snow(x, y - 4));
       else if (kind === 'spark') at(3, (x, y) => P.sparkle(x, y + Math.random() * VH, 1));
+      else if (kind === 'sand') at(16, (x, y) => P.grit(x, y + Math.random() * VH));
+      else if (kind === 'fog') at(1.6, (x, y) => P.wisp(x, y + 60 + Math.random() * 130));
+      else if (kind === 'star') at(0.5, (x, y) => P.comet(x, y + Math.random() * 90));
       else if (kind === 'dust') at(1.5, (x, y) => P.mote(x, y + Math.random() * VH));
     }
 
     /** Store the result as soon as the level is won. */
     recordWin() {
       const w = this.world;
-      this.fresh = this.save.record(this.level.id, { honey: w.collected, total: w.drops.length, pot: w.secretFound, time: w.time });
+      if (this.level.extra) { this.save.data.escaped = true; this.save.write(); return; }
+      this.fresh = this.save.record(this.level.id, { letters: w.collected, pot: w.secretFound, time: w.time, falls: w.deaths });
     }
 
     onEvent(name, d) {
       const P = this.particles, S = this.sound;
       switch (name) {
+        case 'grab': S.play('grab'); P.burst(d.x, d.y - d.h / 2, 10, 60, ['#c79af0', PAL.r, '#8a63bd'], 0); break;
+        case 'letGo': S.play('land'); break;
+        case 'fling': S.play(d.hard ? 'hurl' : 'fling'); if (d.hard) P.ring(d.x, d.y - d.h / 2); this.camera.shake = Math.max(this.camera.shake, d.hard ? 0.16 : 0.06); P.burst(d.x, d.y - d.h / 2, 8, 90, ['#c79af0', PAL.r], 0); break;
+        case 'forceMiss': S.play('forceMiss'); P.burst(d.x, d.y, 4, 40, ['#c79af0', '#8a63bd'], 0); break;
+        case 'turned': S.play('turned'); P.burst(d.x, d.y, 9, 90, ['#c79af0', PAL.r], 0); this.fx.freeze = 0.03; break;
+        case 'knock': S.play('knock'); this.fx.freeze = 0.05; this.camera.shake = Math.max(this.camera.shake, 0.1); P.burst(d.x, d.y - d.h / 2, 14, 120, [PAL.r, PAL.Y, '#c79af0']); P.sparkle(d.x, d.y - d.h, 4); break;
+        case 'bump': if (Math.abs(d.x - this.camera.x - VW / 2) < VW * 0.6) { S.play('thump'); P.dust(d.x, d.y, 4, 22); if (d.heavy) this.camera.shake = Math.max(this.camera.shake, 0.06); } break;
+        case 'crateBack': P.sparkle(d.x, d.y - 8, 8); break;
+        case 'plateDown': S.play('plate'); break;
+        case 'plateUp': S.play('step'); break;
+        case 'charge': S.play('charge'); break;
+        case 'charged': S.play('charged'); P.burst(d.x, d.y - d.h / 2, 12, 80, ['#c79af0', PAL.W], 0); break;
+        case 'rune': S.play('rune'); P.burst(d.x, d.y, 14, 80, ['#c79af0', PAL.r], 0); break;
+        case 'bull': S.play('bull'); this.fx.freeze = 0.05; this.camera.shake = Math.max(this.camera.shake, 0.14); P.burst(d.x, d.y, 20, 130, [PAL.R, PAL.r, PAL.Y]); P.text(d.x, d.y - 16, 'BULLSEYE!'); break;
+        case 'smash': S.play('smash'); this.fx.freeze = 0.07; this.camera.shake = 0.32; P.burst(d.x, d.y, 34, 180, [PAL.l, PAL.c, PAL.r, PAL.D]); P.dust(d.x, d.y + 20, 8, 40); break;
+        case 'bonk': S.play('smash'); this.fx.freeze = 0.05; this.camera.shake = 0.25; P.text(d.x, d.y - 26, 'BONK!'); break;
+        case 'splinter': S.play('crumble'); P.burst(d.x, d.y - 8, 18, 140, [PAL.D, PAL.E, PAL.O]); break;
+        case 'plug': S.play('plug'); this.fx.freeze = 0.04; P.burst(d.x, d.y, 18, 100, ['#c79af0', PAL.W, PAL.Y], 0); P.sparkle(d.x, d.y - 6, 8); break;
+        case 'gang': S.play('plug'); P.text(d.x, d.y - 24, 'STRIKE!'); break;
+        case 'door': S.play('door'); P.dust(d.x, d.y, 4, 20); break;
+        case 'zap': S.play('zap'); this.camera.shake = 0.12; P.burst(d.x, d.y - 8, 8, 70, ['#c79af0', PAL.r, PAL.N], 0); break;
+        case 'freed': S.play('shatter'); S.play('alarm'); this.camera.shake = 0.5; P.burst(d.x, d.y - 8, 44, 190, [PAL.W, PAL.r, PAL.N, '#c79af0']); break;
+        case 'pepGone': S.play('ufo'); P.dust(d.x, d.y, 8, 40); break;
         case 'jump': S.play('jump'); P.dust(d.x, d.y, 4, 26); break;
         case 'doubleJump': S.play('doubleJump'); P.ring(d.x, d.y); break;
         case 'land': if (d.speed > 90) { S.play('land'); P.dust(d.x - 4, d.y, 3, 12, -1); P.dust(d.x + 4, d.y, 3, 12, 1); } break;
@@ -287,7 +329,22 @@
           S.play('stomp'); P.burst(d.x, d.y - 6, 12, 90, col); P.sparkle(d.x, d.y - 8, 3);
           this.fx.freeze = 0.045; break;
         }
-        case 'drop': S.play('drop'); P.sparkle(d.x, d.y, 4); P.text(d.x, d.y - 12, '+1'); this.fx.honeyPop = 0.1; break;
+        case 'letter': {
+          const all = this.world.collected === 31;
+          S.play(all ? 'pixel' : 'letter' + d.i); P.sparkle(d.x, d.y, all ? 16 : 7); P.text(d.x, d.y - 14, all ? 'PIXEL!' : 'PIXEL'[d.i]);
+          this.fx.letterPop = all ? 1.2 : 0.35; this.fx.letter = d.i; break;
+        }
+        case 'barrel': S.play('barrel'); P.dust(d.x, d.y + 8, 4, 24); break;
+        case 'blast': S.play('blast'); this.camera.shake = 0.12; P.burst(d.x, d.y, 14, 120, [PAL.H, PAL.O, PAL.l]); P.dust(d.x, d.y, 6, 40); break;
+        case 'portal': S.play(d.out ? 'portalOut' : 'portal'); P.burst(d.x, d.y, 12, 90, [[PAL.W, '#5fb8f0'], [PAL.H, PAL.A], ['#f0fff4', '#5fd67a']][d.hue % 3], 0); break;
+        case 'board': S.play('board'); P.dust(d.x + 24, d.y + 8, 6, 30); break;
+        case 'sandhop': S.play('land'); P.burst(d.x, d.y, 5, 50, [PAL[4], PAL[5]]); break;
+        case 'rumble': S.play('rumble'); this.camera.shake = 0.6; break;
+        case 'chaserEnd': S.play('quake'); this.camera.shake = 0.6; P.burst(d.x, d.y, 34, 190, [PAL.l, PAL.c, PAL.r, PAL.D]); break;
+        case 'slam': if (Math.abs(d.x - this.camera.x - VW / 2) < VW * 0.6 && Math.abs(d.y - this.camera.y - VH / 2) < VH * 0.7) { S.play('slam'); this.camera.shake = Math.max(this.camera.shake, 0.09); P.dust(d.x - 12, d.y, 3, 20, -1); P.dust(d.x + 12, d.y, 3, 20, 1); } break;
+        case 'crack': S.play('crack'); this.camera.shake = 0.3; P.burst(d.x, d.y - 16, 10, 70, [PAL.r, PAL.x]); break;
+        case 'shatter': S.play('shatter'); this.camera.shake = 0.4; this.fx.freeze = 0.08; P.burst(d.x, d.y - 16, 40, 190, [PAL.r, PAL.x, PAL.W, PAL.X]); P.sparkle(d.x, d.y - 16, 16); break;
+        case 'ufo': S.play('ufo'); break;
         case 'pot': S.play('pot'); P.sparkle(d.x, d.y - 8, 14); P.burst(d.x, d.y - 8, 18, 110, [PAL.Y, PAL.H, PAL.O]); P.text(d.x, d.y - 26, 'SECRET FOUND!'); break;
         case 'hurt': S.play('hurt'); this.camera.shake = 0.28; this.fx.heartPop = 0.4; this.fx.freeze = 0.06; P.burst(d.x, d.y, 8, 80, [PAL.r, PAL.P, PAL.R]); break;
         case 'die': S.play('die'); this.camera.shake = 0.3; this.fx.heartPop = 0.4; break;
@@ -297,8 +354,8 @@
         case 'splash': if (Math.abs(d.x - this.camera.x - VW / 2) < VW * 0.7) { S.play('splash'); P.splash(d.x, d.y); } break;
         case 'stroke': S.play('stroke'); for (let i = 0; i < 4; i++) P.bubble(d.x, d.y); break;
         case 'crumble': S.play('crumble'); P.dust(d.x + 8, d.y + 10, 3, 14); P.dust(d.x + 24, d.y + 10, 3, 14); break;
-        case 'shoot': if (Math.abs(d.x - this.world.player.x) < VW * 0.6) S.play('shoot'); break;
-        case 'splat': if (Math.abs(d.x - this.world.player.x) < VW * 0.6) { S.play('splat'); P.burst(d.x, d.y, 6, 60, { snowball: [PAL.r, PAL.W], icicle: [PAL.W, PAL.x], coconut: [PAL.D, PAL.C], acorn: [PAL.D, PAL.k] }[d.kind] || [PAL.r]); } break;
+        case 'shoot': if (Math.abs(d.x - this.world.player.x) < VW * 0.6 && Math.abs(d.y - this.world.player.y) < VH) S.play('shoot'); break;
+        case 'splat': if (Math.abs(d.x - this.world.player.x) < VW * 0.6 && Math.abs(d.y - this.world.player.y) < VH) { S.play('splat'); P.burst(d.x, d.y, 6, 60, { snowball: [PAL.r, PAL.W], icicle: [PAL.W, PAL.x], shinbone: [PAL.r, PAL.l], bolt: [PAL.N, PAL.r], curse: [PAL.u, PAL.P], flame: [PAL.K, PAL.r], meteor: [PAL.A, PAL.H, PAL.M], coconut: [PAL.D, PAL.C], acorn: [PAL.D, PAL.k] }[d.kind] || [PAL.r]); } break;
         case 'flutter': S.play('flutter'); break;
         case 'clang': S.play('clang'); P.sparkle(d.x, d.y, 4); break;
         case 'quake': S.play('quake'); this.camera.shake = d.big ? 0.3 : 0.14; P.dust(d.x - 14, d.y, 5, 24, -1); P.dust(d.x + 14, d.y, 5, 24, 1); break;
@@ -314,10 +371,11 @@
       if (this.state === 'title' || this.state === 'controls') this.drawTitle(dt);
       else if (this.state === 'complete') this.drawComplete(dt);
       else if (this.state === 'map') this.map.draw(g);
+      else if (this.state === 'fall') PBA.LabView.fall(g, this.sprites, this.t - this.fallT);
       else {
         this.drawWorld();
         PBA.drawHud(g, this.sprites, this.world, this.fx);
-        if (this.world.boss) this.drawBossBar(this.world.boss);
+        if (this.world.boss && !this.world.boss.dead) this.drawBossBar(this.world.boss);
         if (this.introT < 2.6 && this.state === 'play') this.drawIntro();
         if (this.state === 'paused' || this.state === 'sound') {
           PBA.drawFade(g, 0.5);
@@ -364,49 +422,53 @@
     }
 
     drawWorld() {
-      const g = this.g, S = this.sprites, w = this.world, L = this.level, p = w.player;
+      const g = this.g, S = this.sprites, w = this.world, L = this.level, p = w.player, st = this.stage;
       const cx = this.camera.px, cy = this.camera.py, t = this.fx.t;
       const near = (x, m = 40) => x > cx - m && x < cx + VW + m;
-      PBA.drawBackground(g, this.bg, cx, cy - REST_CAM_Y, t);
+      PBA.drawBackground(g, this.bg, cx, (cy - this.sky.rest) * this.sky.k, t);
+      st.drawBack(g, cx, cy);
 
       this.drawWaterBack(cx, cy);
+      st.drawPortals(g, cx, cy, t);
       for (const d of this.decor) if (d.kind !== 'caverock' && near(d.x)) this.decorItem(d, cx, cy, t);
       for (const h of L.hints) if (near(h.x)) PBA.drawSprite(g, S.sign, 0, h.x - cx, h.y - cy + 1);
-      if (L.goal && near(L.goal.x)) PBA.drawSprite(g, S.goal, 0, L.goal.x - cx, L.goal.y - cy + 1);
+      if (L.goal && !L.extra && near(L.goal.x)) PBA.drawSprite(g, S.goal, 0, L.goal.x - cx, L.goal.y - cy + 1);
       for (const c of w.checkpoints) if (near(c.x)) this.drawCheckpoint(c, cx, cy, t);
 
       for (const c of this.terrain) if (c.x < cx + VW && c.x + c.img.width > cx) g.drawImage(c.img, c.x - cx, -cy);
       for (const d of L.decor) if (d.kind === 'caverock' && near(d.x)) this.decorItem(d, cx, cy, t);
-      for (const pl of w.platforms) if (near(pl.x, 60)) {
-        if (!pl.crumble) PBA.drawSprite(g, S.platform, 0, pl.x - cx, pl.y - cy);
-        else if (!pl.gone) PBA.drawSprite(g, S.crumble, 0, pl.x - cx + (pl.c ? Math.round(Math.sin(t * 60)) : 0), pl.y - cy);
-        else if (pl.c < 1.1) PBA.drawSprite(g, S.crumble, 0, pl.x - cx, pl.y - cy + 500 * (pl.c - 0.6) * (pl.c - 0.6) * 2);
-      }
+      st.drawBelts(g, cx, cy, t);
+      st.drawPlatforms(g, w, cx, cy, t);
       for (const sp of w.springs) if (near(sp.x)) PBA.drawSprite(g, S.spring, sp.t < 0.06 ? 1 : sp.t < 0.22 ? 2 : 0, sp.x - cx, sp.y - cy + 1);
       for (const h of w.hearts) if (!h.got && near(h.x)) g.drawImage(S.heart.img, Math.round(h.x - cx) - 6, Math.round(h.y - cy - 7 + Math.sin(t * 3) * 1.5));
-      if (L.peppermint) this.drawPeppermint(L.peppermint, cx, cy, t)
-
-      w.drops.forEach((d, i) => {
-        if (d.got || !near(d.x)) return;
-        PBA.drawSprite(g, S.honey, PBA.frameAt(S.honey, 'idle', t + i * 0.12), d.x - cx, d.y - cy + Math.sin(t * 3 + i * 0.6) * 1.6);
-      });
+      st.drawLetters(g, w, cx, cy, t);
       for (const d of w.pots) if (!d.got) {
         PBA.drawSprite(g, S.pot, 0, d.x - cx, d.y - cy + Math.round(Math.sin(t * 2.4)) - 1);
         if (Math.floor(t * 3) % 4 === 0) { g.fillStyle = PAL.r; g.fillRect(d.x - cx - 6 + (Math.floor(t * 3) % 11), d.y - cy - 13, 1, 1); }
       }
-      for (const e of w.enemies) if (near(e.x)) this.drawEnemy(e, cx, cy);
+      if (w.force) PBA.LabView.back(g, this, cx, cy, t);
+      for (const e of w.enemies) if (near(e.x) && !((e.held || e.loose) && !e.dead)) this.drawEnemy(e, cx, cy);
+      if (w.force) PBA.LabView.things(g, this, cx, cy, t);
+      st.drawPeppermint(g, w, cx, cy, t);
       if (w.boss) this.drawBoss(w.boss, cx, cy, t);
       for (const s of w.projectiles) this.drawShot(s, cx, cy, t);
-      if (p.state !== 'dead') this.drawPlayer(p, cx, cy, t);
+      if (p.state !== 'dead' && !p.barrel) this.drawPlayer(p, cx, cy, t);
+      if (w.force) PBA.LabView.front(g, this, cx, cy, t);
+      st.drawBarrels(g, w, cx, cy, t);
+      st.drawBars(g, w, cx, cy);
+      st.drawSand(g, cx, cy, t);
+      st.drawWinds(g, w, cx, cy, t);
       this.drawWaterFront(cx, cy, t);
       this.drawBrambles(cx, cy, t);
+      st.drawChaser(g, w, cx, cy);
+      st.drawFlood(g, w, cx, cy, t);
       for (const c of this.curtains) if (c.alpha > 0 && c.s.x < cx + VW && c.s.x + c.img.width > cx) {
         g.globalAlpha = Math.ceil(c.alpha * 4) / 4;
         g.drawImage(c.img, c.s.x - cx, c.y - cy);
         g.globalAlpha = 1;
       }
       this.particles.draw(g, cx, cy);
-      for (const h of L.hints) if (Math.abs(p.x - h.x) < 46) this.drawHint(h, cx, cy, t);
+      for (const h of L.hints) if (Math.abs(p.x - h.x) < 46 && !(h.kind === 'grab' && w.force.held)) this.drawHint(h, cx, cy, t);
       if (p.state === 'dead') this.drawPlayer(p, cx, cy, t); // in front of everything
       if (p.state === 'win' && !L.finale && p.stateT > 1.1) PBA.drawSprite(g, S.bubble, 0, p.x - cx + 8, p.y - cy - 17 + Math.round(Math.sin(t * 3)));
       else if (p.state === 'play' && p.idleT > 7 && p.idleT % 9 < 4) PBA.drawSprite(g, S.bubble, 0, p.x - cx + 8, p.y - cy - 17 + Math.round(Math.sin(t * 3)));
@@ -418,14 +480,31 @@
       if (anim === 'idle' && p.idleT > 3.2 && p.idleT % 9 > 3.2 && p.idleT % 9 < 4.6) anim = 'wave';
       if (anim === 'idle') at = p.idleT;
       const S = this.sprites.bear, frame = PBA.frameAt(S, anim, at);
+      // A thin warm rim keeps the dark bear readable in dark places.
+      const L = this.level, dim = DIM.has(L.biome) || L.back[Math.floor((p.y - 8) / T) * L.w + Math.floor(p.x / T)] ? 1 : 0;
+      this.rim = (this.rim || 0) + (dim - (this.rim || 0)) * 0.12;
+      const mind = this.world.force ? this.world.force.glow : 0; // violet while he uses the Force
+      if (mind > 0.05) { PBA.LabView.glow(this.g, (q, x, y) => PBA.drawSprite(q, S, frame, x, y, p.face < 0, p.squash), p.x - cx, p.y - cy, mind); return; }
+      if (this.rim > 0.05) { this.g.globalAlpha = this.rim * 0.8; PBA.drawSprite(this.g, this.sprites.bearRim, frame, p.x - cx, p.y - cy, p.face < 0, p.squash); this.g.globalAlpha = 1; }
       PBA.drawSprite(this.g, S, frame, p.x - cx, p.y - cy, p.face < 0, p.squash);
     }
 
     drawEnemy(e, cx, cy) {
-      const g = this.g, S = this.sprites[e.type], x = e.x - cx, y = e.y - cy;
+      const g = this.g, S = this.sprites[e.type === 'guard' ? 'alien' : e.type], x = e.x - cx, y = e.y - cy;
+      if (e.off || y < -60 || y > VH + 60) return;
+      if (!e.dead) { // threads, chains and trails
+        if (e.type === 'spider') { g.fillStyle = PAL.r; const top = Math.max(0, Math.round((e.def.hang ?? e.def.y - 60) - cy)); g.fillRect(Math.round(x), top, 1, Math.max(0, Math.round(y) - 14 - top)); }
+        if (e.type === 'crusher') for (let k = Math.round(y) - 38; k > Math.max(-8, (e.def.hang ?? e.def.y - 46) - cy - 3); k -= 6) { g.fillStyle = PAL.f; g.fillRect(Math.round(x) - 3, k, 6, 6); g.fillStyle = PAL.s; g.fillRect(Math.round(x) - 1, k + 1, 2, 4); }
+        if (e.type === 'meteor') for (let k = 1; k < 7; k++) { const d = e.def, n = Math.hypot(d.slide, d.drop), s = Math.max(1, 9 - k); g.fillStyle = k < 3 ? PAL.H : k < 5 ? PAL.A : PAL.Q; g.fillRect(Math.round(x - (d.slide / n) * k * 5 - s / 2 + Math.sin(e.t * 40 + k)), Math.round(y - 7 - (d.drop / n) * k * 5 - s / 2), s, s); }
+        const shiver = (e.type === 'crusher' || e.type === 'loose') && e.mode === 1 ? Math.round(Math.sin(e.t * 70)) : 0;
+        if (e.type === 'ghost' && !e.mode) g.globalAlpha = 0.72;
+        if (shiver || g.globalAlpha < 1) { PBA.drawSprite(g, S, PBA.frameAt(S, S.anims['m' + e.mode] ? 'm' + e.mode : 'walk', e.t), x + shiver, y, e.dir < 0); g.globalAlpha = 1; return; }
+      }
       if (!e.dead) {
-        PBA.drawSprite(g, S, PBA.frameAt(S, e.mode && S.anims['m' + e.mode] ? 'm' + e.mode : 'walk', e.t), x, y, e.dir < 0);
-      } else if (PBA.ENEMIES[e.type].flying) { // tumbles out of the air
+        const paint = (q, a, b) => { PBA.drawSprite(q, S, PBA.frameAt(S, e.mode && S.anims['m' + e.mode] ? 'm' + e.mode : 'walk', e.t), a, b, e.dir < 0); if (e.type === 'guard') PBA.LabView.gun(q, a, b - 8, e.dir); };
+        const F = this.world.force;
+        if (F && (F.target === e || e.friendly)) PBA.LabView.glow(g, paint, x, y, 0.45); else paint(g, x, y);
+      } else if (PBA.ENEMIES[e.type].flying || e.flung) { // tumbles out of the air
         if (e.deadT > 1.2) return;
         g.save();
         g.translate(Math.round(x), Math.round(y - 30 * e.deadT + 320 * e.deadT * e.deadT));
@@ -451,19 +530,12 @@
       PBA.drawSprite(g, S, frame, x + 1, y - 11 - lift);
     }
 
-    /** Peppermint, iced in until the Yeti is beaten. */
-    drawPeppermint(at, cx, cy, t) {
-      const g = this.g, S = this.sprites, b = this.world.boss, free = b && b.dead && b.deadT > 1, x = at.x - cx, y = at.y - cy;
-      PBA.drawSprite(g, S.peppermint, PBA.frameAt(S.peppermint, free ? 'cheer' : 'idle', t), x, y, true);
-      if (free) { if (Math.random() < 0.06) this.particles.heart(at.x - 4, at.y - 20); return; }
-      const l = Math.round(x) - 13, top = Math.round(y) - 25;
-      g.globalAlpha = 0.45; g.fillStyle = PAL.x; g.fillRect(l, top, 26, 25); g.globalAlpha = 1;
-      g.fillStyle = PAL.f; g.fillRect(l, top - 1, 26, 1); g.fillRect(l - 1, top, 1, 25); g.fillRect(l + 26, top, 1, 25);
-      g.fillStyle = PAL.r; g.fillRect(l + 2, top + 2, 2, 8); g.fillRect(l + 5, top + 2, 1, 4); g.fillRect(l + 20, top + 15, 2, 6);
-    }
-
     drawBoss(b, cx, cy, t) {
       const g = this.g, S = this.sprites[b.type], x = b.x - cx + (b.mode === 'wind' ? Math.round(Math.sin(t * 50)) : 0), y = b.y - cy;
+      if (b.hidden) return;
+      if (b.beam) { const h = Math.max(0, Math.round(b.floor - cy - y)); for (const [n, c] of [[15, PAL.L], [12, PAL.N], [6, PAL.r]]) { g.fillStyle = c; const k = n - (Math.floor(t * 30) & 1); g.fillRect(Math.round(x) - k, Math.round(y) - 2, k * 2, h + 2); } }
+      else if (b.type === 'zorb' && b.mode === 'beam' && Math.floor(t * 20) & 1) { g.fillStyle = PAL.N; g.fillRect(Math.round(x) - 1, Math.round(y), 2, Math.round(b.floor - cy - y)); }
+      if (b.mode === 'smoke' && Math.random() < 0.3) this.particles.dust(b.x + (Math.random() - 0.5) * 30, b.y - 24, 1, 12);
       if (b.dead) {
         if (b.deadT < 1.5 && Math.floor(b.deadT * 20) & 1) PBA.drawSprite(g, S, PBA.frameAt(S, 'hurt', 0), x, y + Math.round(b.deadT * 6), b.dir > 0);
         return;
@@ -471,18 +543,21 @@
       if (b.safe > 0 && Math.floor(t * 18) & 1) return;
       const anim = b.safe > 0.7 ? 'hurt' : S.anims[b.mode] ? b.mode : 'intro';
       PBA.drawSprite(g, S, PBA.frameAt(S, anim, b.t), x, y + 1, b.type === 'yeti' ? b.dir < 0 : b.type !== 'king' && b.dir < 0);
-      if (b.mode === 'dizzy' || b.mode === 'tired' || b.mode === 'rest') for (let i = 0; i < 3; i++) { // stars: now is the time
+      if (['dizzy', 'tired', 'rest', 'stuck', 'solid', 'smoke'].includes(b.mode)) for (let i = 0; i < 3; i++) { // stars: now is the time
         const a = t * 4 + (i * Math.PI * 2) / 3, sx = Math.round(x + Math.cos(a) * 15), sy = Math.round(y - b.h - 10 + Math.sin(a) * 4);
         g.fillStyle = PAL.Y; g.fillRect(sx - 1, sy, 3, 1); g.fillRect(sx, sy - 1, 1, 3);
       }
     }
 
     drawShot(s, cx, cy, t) {
-      const g = this.g, S = this.sprites[s.kind], x = Math.round(s.x - cx), y = Math.round(s.y - cy);
+      const g = this.g, S = this.sprites[s.kind === 'meteor' ? 'rock' : s.kind], x = Math.round(s.x - cx), y = Math.round(s.y - cy);
       const shake = s.delay > 0 ? Math.round(Math.sin(t * 50)) : 0;
       if (s.kind === 'coconut' || s.kind === 'snowball') { // tumble in quarter turns
         g.save(); g.translate(x, y); g.rotate((Math.floor(s.t * 9) % 4) * Math.PI / 2); g.drawImage(S.img, -4, -4); g.restore();
-      } else PBA.drawSprite(g, S, 0, x + shake, y);
+      } else if (s.kind === 'shinbone') { g.save(); g.translate(x, y); g.rotate((Math.floor(s.t * 12) % 4) * Math.PI / 2); g.drawImage(S.img, -4, -3); g.restore(); } else {
+        if (s.delay > 0 && s.kind === 'meteor') { g.fillStyle = Math.floor(t * 12) & 1 ? PAL.R : PAL.H; g.fillRect(x - 5, 26, 10, 2); g.fillRect(x - 3, 28, 6, 2); g.fillRect(x - 1, 30, 2, 2); return; } // warning arrow
+        PBA.drawSprite(g, S, PBA.frameAt(S, 'idle', s.t), x + shake, y);
+      }
     }
 
     drawWaterBack(cx, cy) {
@@ -491,9 +566,14 @@
       for (const r of this.water) {
         const x = r.x * T - cx, y = r.y * T - cy, w = r.w * T;
         if (x > VW || x + w < 0) continue;
-        for (let k = 0; k < r.h; k++) { g.fillStyle = tones[Math.min(2, k >> 1)]; g.fillRect(x, y + k * T, w, T); }
+        for (let k = 0; k < r.h; k++) { g.fillStyle = tones[Math.min(2, (k + r.deep) >> 1)]; g.fillRect(x, y + k * T, w, T); }
         g.fillStyle = tones[0]; // light shafts
-        for (let sx = -((cx * 0.2) % 46); sx < w; sx += 46) for (let k = 0; k < r.h * T - 20; k += 2) { const px = Math.round(x + sx + k * 0.4); if (px >= x && px < x + w - 7) g.fillRect(px, y + k, 7 - (k >> 4), 1); }
+        for (let k = 0; k < r.h * T - (r.deep ? 0 : 6); k += 2) {
+          const d = r.deep * T + k, n = Math.max(2, 7 - (d >> 4)); // one set of shafts for the whole body, fading with depth
+          g.globalAlpha = d < 80 ? 1 : 0.45;
+          for (let px = Math.floor((d * 0.4 - cx * 1.2) % 46) - 46; px < Math.min(VW, x + w); px += 46) { const l = Math.max(px, x), e = Math.min(px + n, x + w); if (e > l) g.fillRect(l, y + k, e - l, 1); }
+        }
+        g.globalAlpha = 1;
       }
     }
     drawWaterFront(cx, cy, t) {
@@ -529,8 +609,12 @@
 
     drawHint(h, cx, cy, t) {
       const g = this.g, beat = Math.floor(t * 2.4) % 2 === 0;
-      const layout = { move: [['<', beat], ['>', !beat]], jump: [['SPACE', beat]], double: [['SPACE', beat], 'X2'], swim: [['SPACE', beat], 'SWIM UP'], ice: ['SLIPPERY!'], spiky: ['DO NOT BOP!'], stomp: null }[h.kind];
-      const x0 = Math.round(h.x - cx), y = Math.round(h.y - cy - 40);
+      const layout = { move: [['<', beat], ['>', !beat]], jump: [['W', beat], ['^', beat]], double: [['W', beat], ['^', beat], 'X2'], swim: [['^', beat], 'SWIM UP'], ice: ['SLIPPERY!'], spiky: ['DO NOT BOP!'], stomp: null,
+        force: [['SPACE', beat], 'GRAB, THEN THROW'], crate: ['STAND ON IT:', ['DOWN'], '+', ['SPACE', beat]], shots: [['SPACE', beat], 'TURNS SHOTS ROUND'], plate: ['NEEDS A WEIGHT'], grab: ['GRAB THE CRUSHERS!'], two: ['TWO PLATES, ONE DOOR'],
+        charge: ['HOLD', ['SPACE', beat], 'LET GO: BIG THROW!'], bull: ['HIT IT HARD: HOLD', ['SPACE', beat]], rune: [['SPACE', beat], 'THEN RUN!'], gem: ['BRING THE GEM TO ITS STAND'], foe: ['FOES ARE HEAVY TOO'], bowl: ['KNOCK THEM ALL OUT!'], bridge: ['WEIGHT MAKES A BRIDGE'], stone: ['THROW A STEPPING STONE'], stack: ['STACK THEM UP'], heavy: ['ONLY A CRUSHER WILL DO'], skeet: ['CHARGE, JUMP, LET GO!'], mail: ['POST IT IN THE SLOT'], airlock: ['ONE CRATE, TWO DOORS'], tag: ['YOU ARE HEAVY TOO'], chain: ['TWO STONES AT ONCE'], snap: ['STONE FIRST, THEN THROW!'], strike: ['ALL AT ONCE!'], sniper: ['JUMP TO MEET THE SHOT'], behind: ['LET IT PASS, THEN TURN'], ram: ['THROW THE CRUSHER!'], dash: ['TOUCH IT AND RUN!'], bossy: ['HARD THROWS HURT HIM'], chase: ['THROW IT BACK AT IT!'],
+        barrel: [['^', beat], 'FIRE!'], fork: ['TWO WAYS TO GO'], sand: ['KEEP HOPPING!'], wind: ['WAIT FOR A LULL'], ghost: ['FACE THEM!'], moon: ['MOON JUMPS!'] }[h.kind];
+      let x0 = Math.round(h.x - cx);
+      const y = Math.max(4, Math.round(h.y - cy - 40));
       if (!layout) { // stomp: a tiny picture instead of words
         this.board(x0 - 24, y - 12, 48, 34);
         PBA.drawSprite(g, this.sprites.bear, PBA.frameAt(this.sprites.bear, 'fall', 0), x0, y + (beat ? 3 : 7), false);
@@ -538,6 +622,7 @@
         return;
       }
       const width = layout.reduce((n, k) => n + (typeof k === 'string' ? PBA.measure(k) : Math.max(11, PBA.measure(k[0]) + 6)) + 3, -3);
+      x0 = Math.max((width >> 1) + 8, Math.min(VW - (width >> 1) - 8, x0)); // the whole note stays in the picture
       this.board(x0 - (width >> 1) - 5, y - 2, width + 10, 22);
       let x = x0 - (width >> 1);
       for (const k of layout) {
@@ -580,21 +665,20 @@
       }
       if (this.state === 'title') {
         g.drawImage(this.logo, (VW - this.logo.width) >> 1, 14 + Math.round(Math.sin(t * 1.6)));
-        PBA.panel(g, VW / 2 - 58, 84, 116, 56);
+        PBA.panel(g, VW / 2 - 58, 84, 116, 14 + this.menus.title.items.length * 14);
         this.menus.title.draw(g, dt);
-        PBA.text(g, 'DEMO VERSION', VW - 6, VH - 12, { color: PAL.C, outline: PAL.f, align: 'right' });
       } else {
         PBA.panel(g, VW / 2 - 104, 24, 208, 162);
         PBA.text(g, 'CONTROLS', VW / 2, 37, { color: PAL.r, outline: PAL.f, align: 'center' });
-        const rows = [[['A', 'D', '<', '>'], 'MOVE'], [['W', '^', 'SPACE'], 'JUMP'], [['ESC'], 'PAUSE'], [['R'], 'RESTART LEVEL'], [['M'], 'SOUND ON/OFF']];
+        const rows = [[['A', 'D', '<', '>'], 'MOVE'], [['W', '^'], 'JUMP'], [['SPACE'], 'BEAR FORCE'], [['ESC'], 'PAUSE'], [['R'], 'RESTART LEVEL'], [['M'], 'SOUND ON/OFF']];
         rows.forEach(([keys, label], i) => {
           let x = VW / 2 - 90;
-          const y = 53 + i * 17;
+          const y = 51 + i * 15;
           for (const k of keys) x += PBA.keycap(g, x, y, k) + 3;
           PBA.text(g, label, VW / 2 + 2, y + 3, { color: PAL.C, outline: PAL.f });
         });
-        PBA.text(g, 'JUMP AGAIN IN THE AIR TO DOUBLE JUMP', VW / 2, 143, { color: PAL.H, outline: PAL.f, align: 'center' });
-        PBA.text(g, 'LAND ON ENEMIES TO BOP THEM', VW / 2, 155, { color: PAL.H, outline: PAL.f, align: 'center' });
+        PBA.text(g, 'HOLD SPACE: BIG THROW', VW / 2, 143, { color: PAL.H, outline: PAL.f, align: 'center' });
+        PBA.text(g, 'DOWN AND SPACE: PUT IT DOWN', VW / 2, 155, { color: PAL.H, outline: PAL.f, align: 'center' });
         this.menus.controls.draw(g, dt);
       }
     }
@@ -612,17 +696,24 @@
         PBA.grid(['P.P', 'PPP', '.P.']).paint(g, VW / 2 - 1, 42 + Math.round(Math.sin(t * 3)));
       }
       g.fillStyle = PAL.f; g.fillRect(VW / 2 - 16, 66, 32, 1);
-      const line = (y, icon, label, value, color) => {
-        if (icon) PBA.drawSprite(g, S[icon], 0, VW / 2 - (icon === 'heart' ? 76 : 70), y + (icon === 'pot' ? 11 : icon === 'heart' ? -2 : 4));
-        PBA.text(g, label, VW / 2 - 56, y, { color: PAL.C, outline: PAL.f });
-        PBA.text(g, value, VW / 2 + 76, y, { color, outline: PAL.f, align: 'right' });
+      const line = (y, label, value, color) => {
+        PBA.text(g, label, VW / 2 - 62, y, { color: PAL.C, outline: PAL.f });
+        PBA.text(g, value, VW / 2 + 62, y, { color, outline: PAL.f, align: 'right' });
       };
-      const all = w.collected === w.drops.length;
-      line(80, 'honey', 'HONEY', w.collected + '/' + w.drops.length, all ? PAL.Y : PAL.r);
-      if (w.boss) line(99, 'heart', 'BOSS', 'BEATEN!', PAL.Y);
-      else line(99, 'pot', 'SECRET', w.secretFound ? 'FOUND!' : 'NOT FOUND', w.secretFound ? PAL.Y : PAL.l);
-      line(118, null, 'TIME', clock(w.time), PAL.r);
-      PBA.text(g, finale ? 'YOU FOUND PEPPERMINT! THE END' : 'PEPPERMINT IS STILL OUT THERE...', VW / 2, 139, { color: PAL.P, outline: PAL.f, align: 'center' });
+      let y = 76;
+      if (w.boss) { PBA.text(g, 'BOSS BEATEN!', VW / 2, y + 3, { color: PAL.Y, outline: PAL.f, align: 'center' }); y += 19; } else {
+        for (let i = 0; i < 5; i++) {
+          const got = w.collected >> i & 1, s = S.letters[i];
+          if (got) PBA.drawSprite(g, s, PBA.frameAt(s, 'idle', t + i * 0.12), VW / 2 - 44 + i * 22, y + 6 - (w.collected === 31 ? Math.abs(Math.sin(t * 4 - i * 0.6)) * 3 : 0));
+          else g.drawImage(S.slots[i].img, 0, 0, 11, 11, VW / 2 - 49 + i * 22, y + 1, 11, 11);
+        }
+        y += 23;
+      }
+      line(y, 'TIME', clock(w.time), PAL.r); y += 13;
+      line(y, 'FALLS', String(w.deaths), w.deaths ? PAL.r : PAL.Y); y += 13;
+      if (w.pots.length) line(y, 'HIDDEN HONEY', w.secretFound ? 'FOUND!' : '?', w.secretFound ? PAL.Y : PAL.l);
+      const stolen = this.level.peppermint && !finale;
+      PBA.text(g, finale ? 'PEPPERMINT IS FREE! THE END' : stolen ? 'A SAUCER TOOK PEPPERMINT!' : 'PEPPERMINT IS STILL OUT THERE...', VW / 2, 143, { color: PAL.P, outline: PAL.f, align: 'center' });
       this.menus.complete.draw(g, dt);
     }
   }

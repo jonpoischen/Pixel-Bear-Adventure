@@ -132,7 +132,9 @@
 
   /** Vertical menu. Items: { label | label(), action, left, right, value() } */
   class Menu {
-    constructor(items, x, y, { gap = 14, w = 110 } = {}) { Object.assign(this, { items, x, y, gap, w, index: 0, t: 0 }); }
+    constructor(items, x, y, { gap = 14, w = 110 } = {}) { Object.assign(this, { all: items, x, y, gap, w, index: 0, t: 0 }); }
+    /** Entries with a `when` only show while it holds. */
+    get items() { return this.all.filter((it) => !it.when || it.when()); }
     row(i) { return this.y + i * this.gap; }
     handle(input, sound) {
       const p = input.pointer, n = this.items.length;
@@ -181,10 +183,11 @@
       const pop = i === p.hp && fx.heartPop > 0 ? (Math.floor(fx.heartPop * 20) & 1) : 0;
       g.drawImage((full ? S.heart : S.heartEmpty).img, 7 + i * 15, 7 - beat - pop);
     }
-    const bump = fx.honeyPop > 0 ? 1 : 0;
-    PBA.drawSprite(g, S.honey, 0, 12, 30 - bump);
-    PBA.text(g, world.collected + '/' + world.drops.length, 20, 27 - bump, { color: PAL.r, outline: PAL.f });
-    if (world.secretFound) g.drawImage(S.pot.img, 7, 38);
+    if (world.letters.length) for (let i = 0; i < 5; i++) {
+      const got = world.collected >> i & 1, hop = fx.letterPop > 0 && (i === fx.letter || world.collected === 31) ? Math.round(Math.abs(Math.sin(fx.letterPop * 12 + i)) * 3) : 0;
+      g.drawImage(S.slots[i].img, got ? 11 : 0, 0, 11, 11, 6 + i * 12, 24 - hop, 11, 11);
+    }
+    if (world.secretFound) g.drawImage(S.pot.img, 68, 21);
   };
 
   /** Ordered-dither fade: amount 0 (clear) to 1 (dark), in 16 flat steps. */

@@ -6,26 +6,27 @@
   const BIND = {
     ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
     ArrowUp: 'up', KeyW: 'up', Space: 'space', ArrowDown: 'down', KeyS: 'down',
-    Enter: 'enter', NumpadEnter: 'enter', Escape: 'escape', KeyR: 'restart', KeyM: 'mute', KeyU: 'unlock',
+    Enter: 'enter', NumpadEnter: 'enter', Escape: 'escape', KeyR: 'restart', KeyM: 'mute', KeyU: 'unlock', KeyX: 'force', KeyK: 'force', ShiftLeft: 'force',
   };
 
   class Input {
     constructor(canvas, onGesture) {
       this.codes = new Set();
       this.queue = []; // menu / system actions, handled once per frame
-      this.jumpQueued = false;
+      this.jumpQueued = this.forceQueued = false;
       this.pointer = { x: -1, y: -1, moved: false, clicked: false };
       window.addEventListener('keydown', (e) => {
         const a = BIND[e.code];
         if (!a || e.metaKey || e.ctrlKey || e.altKey) return;
         e.preventDefault();
         onGesture();
+        this.codes.add(e.code); // a key still held after a pause or a fade counts again
         if (e.repeat) return;
-        this.codes.add(e.code);
         this.queue.push(a);
-        if (a === 'up' || a === 'space') this.jumpQueued = true;
+        if (a === 'up') this.jumpQueued = true;
+        if (a === 'space' || a === 'force') this.forceQueued = true;
       });
-      window.addEventListener('keyup', (e) => this.codes.delete(e.code));
+      window.addEventListener('keyup', (e) => { if (/^Meta/.test(e.code)) this.codes.clear(); else this.codes.delete(e.code); }); // macOS swallows other keyups while Cmd is down
       window.addEventListener('blur', () => this.clear());
       const at = (e) => {
         const r = canvas.getBoundingClientRect();
@@ -36,12 +37,12 @@
       window.addEventListener('pointerdown', (e) => { at(e); this.pointer.clicked = true; onGesture(); });
     }
     held(action) { for (const c of this.codes) if (BIND[c] === action) return true; return false; }
-    clear() { this.codes.clear(); this.queue.length = 0; this.jumpQueued = false; }
+    clear() { this.codes.clear(); this.queue.length = 0; this.jumpQueued = this.forceQueued = false; }
     /** Controls for one simulation step. */
     sample() {
-      const s = { left: this.held('left'), right: this.held('right'), jump: this.held('up') || this.held('space'), jumpPressed: this.jumpQueued };
+      const s = { left: this.held('left'), right: this.held('right'), jump: this.held('up'), jumpPressed: this.jumpQueued, down: this.held('down'), force: this.held('space') || this.held('force'), forcePressed: this.forceQueued };
       if (this.jumpQueued) s.jump = true;
-      this.jumpQueued = false;
+      this.jumpQueued = this.forceQueued = false;
       return s;
     }
   }

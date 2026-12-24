@@ -121,6 +121,160 @@
         }
       },
     },
+    /* Scuttles, then rushes along its floor. Sting on top: never stomp it. */
+    scorpion: {
+      w: 15, h: 11, spiky: true,
+      update(e, dt, W) {
+        const p = W.player; e.s += dt;
+        const near = Math.abs(p.x - e.x) < 88 && Math.abs(p.y - e.y) < 26;
+        if (e.mode === 0) { walk(e, dt, W.level, 28); if (near && e.s > 1) { e.mode = 1; e.s = 0; face(e, p); } }
+        else if (e.mode === 1) { if (e.s > 0.4) { e.mode = 2; e.s = 0; } }
+        else if (walk(e, dt, W.level, 112) || e.s > 0.9) { e.mode = 0; e.s = 0; }
+      },
+    },
+    /* Falls to bandages when stomped (mode 3), then pulls itself together. */
+    mummy: {
+      w: 12, h: 16,
+      update(e, dt, W) {
+        e.s += dt;
+        if (e.mode === 3) { if (e.s > 2.6) { e.mode = 0; e.s = 0; } } else walk(e, dt, W.level, 30);
+      },
+    },
+    /* A bird with worse manners: dives deeper and sooner. */
+    vulture: {
+      w: 15, h: 12, flying: true,
+      update(e, dt, W) {
+        const p = W.player, d = e.def;
+        e.cool = Math.max(0, e.cool - dt);
+        if (e.mode === 0) {
+          e.x += e.dir * 54 * dt;
+          if (e.x < d.min) e.dir = 1; else if (e.x > d.max) e.dir = -1;
+          e.y = d.y + Math.sin(e.t * 2.4) * 4;
+          if (e.cool <= 0 && Math.abs(p.x - e.x) < 92 && p.y > e.y + 16 && p.state === 'play') { e.mode = 1; e.s = 0; face(e, p); e.depth = clamp(p.y - 5 - d.y, 16, 120); }
+        } else {
+          e.s += dt / 1.15; e.x += e.dir * 96 * dt;
+          e.y = d.y + e.depth * Math.sin(Math.PI * Math.min(1, e.s));
+          if (e.s >= 1) { e.mode = 0; e.cool = 1.2; }
+        }
+      },
+    },
+    /* Creeps up behind you through walls. Look at it and it hides its face. */
+    ghost: {
+      w: 13, h: 14, flying: true, spiky: true,
+      update(e, dt, W) {
+        const p = W.player, d = e.def, dx = p.x - e.x, dy = p.y - 1 - e.y, far = Math.hypot(p.x - d.x, p.y - d.y) > d.reach;
+        const seen = p.face === (e.x < p.x ? -1 : 1);
+        if (!far && !seen && p.state === 'play') {
+          const n = Math.hypot(dx, dy) || 1;
+          e.mode = 1; e.cool = Math.min(58, e.cool + 60 * dt); face(e, p);
+          e.x += (dx / n) * e.cool * dt; e.y += (dy / n) * e.cool * dt;
+        } else {
+          e.mode = 0; e.cool = 0;
+          if (far) { const hx = d.x - e.x, hy = d.y - e.y, n = Math.hypot(hx, hy); if (n > 2) { e.x += (hx / n) * 40 * dt; e.y += (hy / n) * 40 * dt; } }
+        }
+      },
+    },
+    skeleton: { w: 12, h: 17, throws: 'shinbone', update: thrower },
+    /* Lowers itself on a thread and climbs back. */
+    spider: { w: 13, h: 11, flying: true, update(e) { const d = e.def; e.y = d.y + d.drop * (0.5 - 0.5 * Math.cos(Math.PI * 2 * (e.t0(e) / d.period + d.phase))); } },
+    /* Bounces along in high, floaty hops. */
+    alien: {
+      w: 13, h: 14,
+      update(e, dt, W) {
+        e.s += dt;
+        if (e.mode === 0) {
+          if (e.s < 0.5) return;
+          for (let k = 0; k < 2; k++) {
+            const land = e.x + e.dir * 46, tx = Math.floor(land / T), row = Math.round(e.def.y / T);
+            if (W.level.stand(tx, row) && !W.level.solid(tx, row - 1) && W.level.get(tx, row - 1) !== PBA.TILES.SPIKE && land > e.def.min && land < e.def.max) break;
+            e.dir = -e.dir;
+          }
+          e.mode = 1; e.s = 0;
+        } else {
+          const u = Math.min(1, e.s / 0.95);
+          if (!W.level.solid(Math.floor((e.x + e.dir * 8) / T), Math.floor((e.y - 4) / T))) e.x += (e.dir * 42 * dt) / 0.95;
+          e.y = e.def.y - 46 * 4 * u * (1 - u);
+          if (u >= 1) { e.mode = 0; e.s = 0; e.y = e.def.y; }
+        }
+      },
+    },
+    /* Stands guard with a ray gun and fires along its floor. */
+    guard: {
+      w: 13, h: 16,
+      update(e, dt, W) {
+        const p = W.player, dx = p.x - e.x;
+        if (Math.abs(dx) > 200 || Math.abs(p.y - e.y) > 34 || p.state !== 'play') { e.mode = 0; e.s = Math.max(0, e.s - dt); return; }
+        face(e, p); e.s += dt; e.mode = e.s > 1.15 ? 1 : 0; // taking aim
+        if (e.s > 1.6) { e.s = 0; W.shoot({ kind: 'bolt', x: e.x + e.dir * 14, y: e.y - 8, vx: e.dir * 150, vy: 0, g: 0, r: 4, life: 3 }); }
+      },
+    },
+    /* Little saucer: drifts overhead and drops bolts. */
+    ufo: {
+      w: 17, h: 11, flying: true,
+      update(e, dt, W) {
+        const p = W.player, d = e.def;
+        e.s += dt; e.x += e.dir * 46 * dt;
+        if (e.x < d.min) e.dir = 1; else if (e.x > d.max) e.dir = -1;
+        e.y = d.y + Math.sin(e.t * 3) * 3;
+        const near = Math.abs(p.x - e.x) < 70 && p.y > e.y;
+        e.mode = near && e.s > 0.9 ? 1 : 0;
+        if (near && e.s > 1.3) { e.s = 0; W.shoot({ kind: 'bolt', x: e.x, y: e.y + 2, vx: 0, vy: 165, g: 0, r: 4 }); }
+      },
+    },
+    /* Slams down, waits, grinds back up. */
+    crusher: {
+      w: 28, h: 30, flying: true, spiky: true,
+      update(e, dt, W) {
+        const d = e.def, p = W.player;
+        if (d.period) {
+          const u = (e.t0(e) / d.period + d.phase) % 1, was = e.mode;
+          e.mode = u < 0.42 ? 0 : u < 0.5 ? 1 : u < 0.62 ? 2 : 3;
+          const k = (u - 0.5) / 0.06;
+          e.y = d.y + (u < 0.5 ? 0 : k < 1 ? d.drop * k * k : u < 0.66 ? d.drop : d.drop * (1 - (u - 0.66) / 0.34));
+          if (e.mode === 2 && k >= 1 && e.cool === 0) { e.cool = 1; W.emit('slam', { x: e.x, y: e.y }); }
+          if (was !== e.mode && e.mode === 0) e.cool = 0;
+          return;
+        }
+        e.s += dt;
+        if (e.mode === 0) { if (Math.abs(p.x - e.x) < 30 && p.y > e.y && p.y < d.y + d.drop + 20 && e.s > 0.3) { e.mode = 1; e.s = 0; } }
+        else if (e.mode === 1) { if (e.s > 0.28) { e.mode = 2; e.s = 0; e.cool = 0; } }
+        else if (e.mode === 2) {
+          e.cool += 1500 * dt; e.y = Math.min(d.y + d.drop, e.y + e.cool * dt);
+          if (e.y >= d.y + d.drop) { if (e.depth === 0) { e.depth = 1; e.s = 0; W.emit('slam', { x: e.x, y: e.y }); } if (e.s > 0.6) { e.mode = 3; e.depth = 0; } }
+        } else { e.y -= 58 * dt; if (e.y <= d.y) { e.y = d.y; e.mode = 0; e.s = 0; } }
+      },
+    },
+    /* Hangs, shivers, falls, and grows back. */
+    loose: {
+      w: 9, h: 15, flying: true, spiky: true,
+      update(e, dt, W) {
+        const d = e.def, p = W.player;
+        e.s += dt;
+        if (e.mode === 0) { e.y = d.y; if (Math.abs(p.x - e.x) < 26 && p.y > e.y && p.y < d.y + d.drop + 24) { e.mode = 1; e.s = 0; } }
+        else if (e.mode === 1) { if (e.s > 0.34) { e.mode = 2; e.s = 0; e.cool = 0; } }
+        else if (e.mode === 2) { e.cool += 620 * dt; e.y += e.cool * dt; if (e.y >= d.y + d.drop) { W.emit('splat', { kind: 'icicle', x: e.x, y: e.y - 4 }); e.mode = 3; e.s = 0; e.off = true; e.y = d.y; } }
+        else if (e.s > 2.4) { e.mode = 0; e.off = false; }
+      },
+    },
+    /* Fixed gun on a steady beat. */
+    turret: {
+      w: 14, h: 14, flying: true, spiky: true,
+      update(e, dt, W) {
+        const d = e.def, u = (e.t0(e) / d.every + d.phase) % 1, was = e.s;
+        e.dir = d.dir; e.mode = u > 0.8 ? 1 : 0; e.s = u;
+        if (u < was) W.shoot({ kind: 'bolt', x: e.x + d.dir * 10, y: e.y - 7, vx: d.dir * d.speed, vy: 0, g: 0, r: 4, life: 3.2, mine: !!e.friendly });
+      },
+    },
+    /* Streaks down the same line again and again. */
+    meteor: {
+      w: 12, h: 12, flying: true, spiky: true,
+      update(e, dt, W) {
+        const d = e.def, u = (e.t0(e) / d.period + d.phase) % 1, v = u / 0.5, was = e.mode;
+        e.mode = v < 1 ? 1 : 0; e.dir = d.slide < 0 ? -1 : 1;
+        e.off = !e.mode;
+        if (e.mode) { e.x = d.x + d.slide * v; e.y = d.y + d.drop * v; } else { if (was) W.emit('splat', { kind: 'meteor', x: e.x, y: e.y - 5 }); e.x = d.x; e.y = d.y; }
+      },
+    },
     /* Waddles, then belly-slides at you when you share its floor. */
     penguin: {
       w: 12, h: 13,
@@ -152,16 +306,20 @@
 
   class Enemy {
     constructor(def, i) {
+      this.first = def; // where it began, whatever the bear does to it
       const s = ENEMIES[def.type];
       this.type = def.type; this.def = def;
       this.w = s.w; this.h = s.h;
       this.x = def.x; this.y = def.y; this.py = this.y;
       this.dir = -1;
-      this.t = i * 0.37; // desynchronise neighbours
+      this.t = this.t00 = i * 0.37; // desynchronise neighbours
       this.mode = 0; this.s = 0; this.cool = 0; this.depth = 0;
       this.dead = false; this.deadT = 0;
+      this.off = false; // out of the world for now: no touching, no drawing
       if (def.type === 'bee') s.update(this);
     }
+    /** Shared clock without the per-enemy offset, for traps that keep time. */
+    t0() { return this.t - this.t00; }
     get top() { return this.y - this.h; }
     get spiky() { return !!ENEMIES[this.type].spiky; }
     update(dt, world) {

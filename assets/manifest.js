@@ -8,7 +8,7 @@
  *     anims: { idle: { frames: [0, 1], fps: 3 }, run: { frames: [2, 3, 4, 5], fps: 12 } },
  *   },
  *
- * Names: bear, peppermint, slime, mushroom, bee, honey, pot, heart, heartEmpty,
+ * Names: bear, peppermint, slime, mushroom, bee, pot, heart, heartEmpty,
  * flag, sign, goal, platform, bubble, butterfly, tree, treeTrunk, bigtree,
  * bigtreeTrunk, bush, flower, tulip, toadstool, tuft, caverock, fence. */
 window.PBA.ASSET_OVERRIDES = {};
