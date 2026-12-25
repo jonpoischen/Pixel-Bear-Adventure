@@ -54,6 +54,25 @@
     box(g, 6, 1, 14, 4, 'f'); box(g, 7, 2, 12, 2, 'k'); // open mouth
     return g.put(auto ? ['...r...', '.r.Y.r.', '..YHY..', 'rYHHHYr', '..YHY..', '.r.Y.r.', '...r...'] : ['...f...', '..frf..', '.frrrf.', 'frrrrrf', 'fffrfff', '..frf..', '..fff..'], 10, 11);
   }
+  /** The slanted barrel is drawn on its own, not turned: planks and hoops run
+   *  along true 45 degree pixel steps. This one points up and to the right. */
+  const SLANT = ['.ffffff', '.frrrrf', '..ffrrf', '..frrrf', '.frrfrf', 'frrf.ff', '.ff....'], STAR = ['...r...', '.r.Y.r.', '..YHY..', 'rYHHHYr', '..YHY..', '.r.Y.r.', '...r...'];
+  function slanted(auto) {
+    const g = new Grid(38, 38), hoop = auto ? 'R' : 's', shine = auto ? 'P' : 'S', dark = auto ? 'Q' : 'M';
+    for (let y = 0; y < 38; y++) for (let x = 0; x < 38; x++) {
+      const a = x - 19 - (y - 19), b = x - 19 + (y - 18); // along the barrel, and across it
+      if (a < -18 || a > 19) continue;
+      const half = 11 + Math.round(4.6 * Math.sin((Math.PI * (a + 18)) / 37));
+      if (Math.abs(b) > half) continue;
+      const u = b / half, mouth = a > 14, ring = (a > 6 && a < 12) || (a < -8 && a > -14);
+      g.set(x, y, mouth ? (a > 17 || a < 16 || Math.abs(b) > half - 2 ? 'f' : 'k') : ring ? (u < -0.45 ? shine : u > 0.6 ? dark : hoop) : (b + 42) % 7 === 0 ? 'v' : u < -0.4 ? 'E' : u > 0.5 ? 'D' : 'O');
+    }
+    g.outline();
+    return g.put(auto ? STAR : SLANT, 15, 16);
+  }
+  const mirror = (g, h, v) => { const m = new Grid(g.w, g.h); for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) m.set(h ? g.w - 1 - x : x, v ? g.h - 1 - y : y, g.get(x, y)); return m; };
+  /** Pointing down, the light still falls on the upper side. */
+  const relit = (g) => { const swap = { E: 'D', D: 'E', S: 'M', M: 'S', P: 'Q', Q: 'P' }; g.d = g.d.map((c) => swap[c] || c); return g; };
   function turned(src, deg, size = 38) {
     const g = new Grid(size, size), a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), m = size / 2;
     for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
@@ -145,7 +164,7 @@
     const S = {};
     S.letters = [0, 1, 2, 3, 4].map((i) => sheet([17, 15, 9, 3, 9, 15].map((w) => token(i, w)), { ax: 9, ay: 9, anims: { idle: { frames: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5], fps: 11 } } }));
     S.slots = [0, 1, 2, 3, 4].map((i) => sheet([slot(i, false), slot(i, true)], { ax: 0, ay: 0 }));
-    for (const auto of [false, true]) { const b = barrel(auto); S[auto ? 'barrelAuto' : 'barrel'] = sheet([0, 1, 2, 3, 4, 5, 6, 7].map((k) => turned(b, 90 - k * 45)), { ax: 19, ay: 19 }); }
+    for (const auto of [false, true]) { const b = barrel(auto), d = slanted(auto); S[auto ? 'barrelAuto' : 'barrel'] = sheet([0, 1, 2, 3, 4, 5, 6, 7].map((k) => (k & 1 ? (k < 4 ? mirror(d, k === 3, false) : relit(mirror(d, k === 5, true))) : turned(b, 90 - k * 45))), { ax: 19, ay: 19 }); }
     S.rollers = {};
     PBA.roller = (kind, r) => S.rollers[kind + r] || (S.rollers[kind + r] = roller(r, 16, ROLLERS[kind]));
     S.vehicles = {};

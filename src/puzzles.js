@@ -68,15 +68,15 @@
    * open ground. lay(c, o): build it. How to solve each is in the test tools. */
   const KINDS = {
     /* Something has to stay on the plate. */
-    weight: { n: 12, min: 10, lay(c, o) { c.crate(2.5, o.shelf ? 4 : 0).plate(c.g - 2.5).gate(); if (o.shelf) c.shelf(1, 4); c.sign(4.6, 'plate'); } },
+    weight: { n: 12, min: 10, lay(c, o) { c.crate(2.5, o.shelf ? 4 : 0).plate(c.g - 2.5).gate(); if (o.shelf) c.shelf(1, 4); } },
     /* No crate in sight. Foes weigh something too, and cannot climb out. */
-    foe: { n: 14, deep: 3, lay(c) { c.dig(c.g - 4, 2, 2).plate(c.g - 3, -2).foeAt(c.calm, 4, 1.4, c.g - 4.2, { again: true }).gate(); c.sign(1.6, 'foe'); } },
+    foe: { n: 14, deep: 3, lay(c) { c.dig(c.g - 4, 2, 2).plate(c.g - 3, -2).foeAt(c.calm, 4, 1.4, c.g - 4.2, { again: true }).gate(); } },
     /* Two plates, two crates. */
-    double: { n: 16, lay(c) { c.crate(2.4).crate(4.6).plate(c.g - 5.4).plate(c.g - 1.8).gate(2); c.sign(6, 'two'); } },
+    double: { n: 16, lay(c) { c.crate(2.4).crate(4.6).plate(c.g - 5.4).plate(c.g - 1.8).gate(2); } },
     /* One crate, one foe: use both. */
     pair: { n: 17, deep: 3, lay(c) { c.crate(2.4).dig(c.g - 6, 2, 2).plate(c.g - 5, -2).foeAt(c.calm, 5.6, 3.6, c.g - 6.2, { again: true }).plate(c.g - 1.8).gate(2); } },
     /* Climb the step and throw hard at the bullseye over the door. */
-    target: { n: 13, lay(c, o) { c.crate(2).block(4, 2, 2, 2).target(c.g - 0.5, 4.2).gate(); if (o.spikes) c.spikes(7, 2); c.sign(1, 'bull'); } },
+    target: { n: 13, lay(c, o) { c.crate(2).block(4, 2, 2, 2).target(c.g - 0.5, 4.2).gate(); if (o.spikes) c.spikes(7, 2); } },
     /* Two bullseyes, one high and one low. */
     targets: { n: 15, lay(c, o) { c.crate(2).block(4, 2, 2, 2).target(c.g - 0.5, 4.2).target(c.g - 0.5, 1.4).gate(2); if (o.spikes) c.spikes(8, 1); } },
     /* Tap the stone and run: the door does not wait. */
@@ -84,61 +84,61 @@
     /* Only a fully charged throw breaks through. */
     crack: { n: 12, min: 9, lay(c, o) { if (o.by) c.foeAt(c.calm, 4, 1.4, c.g - 0.4, { again: true }); else c.crate(2.5); c.gate(1, true); c.sign(4.2, 'charge'); } },
     /* A plate that puts a bridge under your feet. */
-    bridge: { n: 22, deep: 4, flat: true, lay(c) { const w = c.n - 10; c.dig(7, w, 3); c.b.fill(c.tx(7, w), c.row + 2, w, 1, SPIKE); c.L.doors.push({ tx: c.tx(7, w), ty: c.row, w, h: 1, id: c.id, need: 1, bridge: true, dir: c.dir }); c.crate(1.8).plate(5.4); c.sign(3.4, 'bridge'); } },
+    bridge: { n: 22, deep: 4, flat: true, lay(c) { const w = c.n - 10; c.dig(7, w, 3); c.b.fill(c.tx(7, w), c.row + 2, w, 1, SPIKE); c.L.doors.push({ tx: c.tx(7, w), ty: c.row, w, h: 1, id: c.id, need: 1, bridge: true, dir: c.dir }); c.crate(1.8).plate(5.4); } },
     /* Too wide to jump: throw yourself a stepping stone. */
-    stone: { n: 24, deep: 4, flat: true, lay(c) { c.dig(8, 13, 3); c.b.fill(c.tx(8, 13), c.row + 2, 13, 1, SPIKE); c.crate(3.4).crate(5.6); c.sign(1.6, 'stone'); } },
+    stone: { n: 24, deep: 4, flat: true, lay(c) { c.dig(8, 13, 3); c.b.fill(c.tx(8, 13), c.row + 2, 13, 1, SPIKE); c.crate(3.4).crate(5.6); } },
     /* A gem in one place, its socket in another, trouble between. */
     gem: { n: 14, lay(c, o) { const h = o.hue === undefined ? c.id % 3 : o.hue; c.shelf(1.4).gem(2.9, 3, h).socket(c.g - 1, 1, h).gate(); c.spikes(5, 1).spikes(c.g - 4, 1); c.sign(0.9, 'gem'); } },
     /* Two gems, two colours. */
     gems: { n: 17, lay(c) { c.shelf(1.4).gem(2.9, 3, 0).gem(5, 0, 1).socket(c.g - 3.4, 1, 0).socket(c.g - 1, 1, 1).gate(2); c.spikes(7, 1); c.sign(0.9, 'gem'); } },
     /* Knock out the whole gang. The crate is your bowling ball. */
-    bowl: { n: 16, lay(c, o) { const k = o.foes || 2; c.crate(2.4); for (let i = 0; i < k; i++) c.foeAt(o.type || c.foe, c.g - 1.2 - i * 1.7, 6.4, c.g - 0.4, { gang: c.id }); c.gate(); c.sign(4, 'bowl'); } },
+    bowl: { n: 16, lay(c, o) { const k = o.foes || 2; c.crate(2.4); for (let i = 0; i < k; i++) c.foeAt(o.type || c.foe, c.g - 1.2 - i * 1.7, 6.4, c.g - 0.4, { gang: c.id }); c.gate(); } },
     /* The gun over there is the key. Send it its own shots. */
-    mirror: { n: 14, lay(c, o) { c.L.enemies.push({ type: 'turret', x: c.px(c.g - 0.6), y: c.py(0.15), dir: -c.dir, every: o.every || 1.6, phase: 0, speed: 130, gang: c.id }); c.gate(); c.sign(1.4, 'shots'); } },
+    mirror: { n: 14, lay(c, o) { c.L.enemies.push({ type: 'turret', x: c.px(c.g - 0.6), y: c.py(0.15), dir: -c.dir, every: o.every || 1.6, phase: 0, speed: 130, gang: c.id }); c.gate(); } },
     /* This plate wants something really heavy. */
-    heavy: { n: 15, lay(c) { const x = 5.4; c.L.enemies.push({ type: 'crusher', x: c.px(x), y: c.py(5.4), drop: 5.3 * T, period: 2.4, phase: 0, again: true }); c.plate(c.g - 1.9, 0, true).gate(); c.sign(1.6, 'heavy'); } },
+    heavy: { n: 15, lay(c) { const x = 5.4; c.L.enemies.push({ type: 'crusher', x: c.px(x), y: c.py(5.4), drop: 5.3 * T, period: 2.4, phase: 0, again: true }); c.plate(c.g - 1.9, 0, true).gate(); } },
     /* The way on is up. One crate is enough for this one... */
-    wall: { n: 12, flat: true, lay(c) { c.crate(2.6); c.block(8, 6, c.n - 8, 6); c.rise = 6; c.sign(4.4, 'crate'); } },
+    wall: { n: 12, flat: true, lay(c) { c.crate(2.6); c.block(8, 6, c.n - 8, 6); c.rise = 6; } },
     /* ...and this one needs two, one on top of the other. */
-    stack: { n: 13, flat: true, lay(c) { c.crate(2.4).crate(4.6); c.block(9, 7, c.n - 9, 7); c.rise = 7; c.sign(1, 'stack'); } },
+    stack: { n: 13, flat: true, lay(c) { c.crate(2.4).crate(4.6); c.block(9, 7, c.n - 9, 7); c.rise = 7; } },
 
     /* --- The harder ones. --- */
     /* No step to stand on: charge, jump, and let go at the top. */
-    skeet: { n: 13, lay(c) { c.crate(2.4).target(c.g - 0.5, 6.4).gate(); c.sign(4.4, 'skeet'); } },
+    skeet: { n: 13, lay(c) { c.crate(2.4).target(c.g - 0.5, 6.4).gate(); } },
     /* Three bullseyes at three heights, one crate. */
     gallery: { n: 14, lay(c) { c.crate(2.4); for (const up of [1.4, 4, 6.5]) c.target(c.g - 0.5, up); c.gate(3); } },
     /* The crack is up there, and so is the way out. */
-    loft: { n: 13, lay(c) { const x = c.tx(c.g + 1); c.crate(2.4).block(c.g, 3, 3, 3); c.b.block(c.tx(c.g, 3), c.top, 3, Math.max(0, c.row - 6 - c.top)); c.L.cracks.push({ tx: x, ty: c.row - 6, w: 1, h: 3 }); c.sign(4.4, 'skeet'); } },
+    loft: { n: 13, lay(c) { const x = c.tx(c.g + 1); c.crate(2.4).block(c.g, 3, 3, 3); c.b.block(c.tx(c.g, 3), c.top, 3, Math.max(0, c.row - 6 - c.top)); c.L.cracks.push({ tx: x, ty: c.row - 6, w: 1, h: 3 }); } },
     /* A letter box full of spikes with a plate at the back of it. */
-    mail: { n: 15, lay(c) { c.crate(2.4).block(6, 1, 5, 1).block(6, 5, 5, 2).block(10, 3, 1, 2).spikes(6, 3, 2).plate(9.3, 1).gate(); c.sign(4.4, 'mail'); } },
+    mail: { n: 15, lay(c) { c.crate(2.4).block(6, 1, 5, 1).block(6, 5, 5, 2).block(10, 3, 1, 2).spikes(6, 3, 2).plate(9.3, 1).gate(); } },
     /* The weight has to come up here, and it would rather not. */
     haul: { n: 17, lay(c) { c.block(6, 3, 6, 3); c.b.clear(c.tx(8, 2), c.row - 3, 2, 2); c.plate(9, 1).foeAt(c.calm, 3.6, 1.6, 5.4, { again: true }).gate(); } },
     /* One crate, two doors. Take it through with you. */
-    airlock: { n: 16, lay(c) { c.crate(2.2).plate(4.8, 0, false, c.id2).inner(7, false, true).plate(c.g - 2.6).gate(); c.sign(1, 'airlock'); } },
+    airlock: { n: 16, lay(c) { c.crate(2.2).plate(4.8, 0, false, c.id2).inner(7, false, true).plate(c.g - 2.6).gate(); } },
     /* Two plates, one crate, and you. Then be quick. */
-    tag: { n: 14, lay(c) { c.crate(2.4).plate(c.g - 5.2).plate(c.g - 1.3).gate(2, false, true); c.sign(3.7, 'tag'); } },
+    tag: { n: 14, lay(c) { c.crate(2.4).plate(c.g - 5.2).plate(c.g - 1.3).gate(2, false, true); } },
     /* The stone only counts while the plate is down as well. */
     relay: { n: 16, lay(c) { c.rune(1.2, 2.6, ((c.g - 1) * T) / 106 + 0.9).crate(3.2).plate(6).gate(2); c.spikes(8, 1).spikes(c.g - 2, 1); } },
     /* Two stones. The first is still counting when you reach the second. */
-    chain: { n: 17, lay(c) { c.rune(1.2, 2.4, ((c.g - 1.5) * T) / 106 + 1.3).rune(c.g - 1.2, 5, 2).gate(2); c.spikes(5, 1).spikes(9, 1); c.sign(2.4, 'chain'); } },
+    chain: { n: 17, lay(c) { c.rune(1.2, 2.4, ((c.g - 1.5) * T) / 106 + 1.3).rune(c.g - 1.2, 5, 2).gate(2); c.spikes(5, 1).spikes(9, 1); } },
     /* Open, aim, charge, throw: all before the inner door falls shut. */
-    snapshot: { n: 15, lay(c) { c.rune(0.9, 2.6, 2.7, c.id2).crate(3).inner(7).target(c.g - 0.5, 1).gate(); c.sign(4.6, 'snap'); } },
+    snapshot: { n: 15, lay(c) { c.rune(0.9, 2.6, 2.7, c.id2).crate(3).inner(7).target(c.g - 0.5, 1).gate(); } },
     /* Behind the cracked wall is a gem. Its stand is back at the start. */
     safe: { n: 18, lay(c) { const h = c.id % 3; c.crate(3.6).inner(8, true).gem(11.6, 0, h).socket(1.9, 1, h).gate(); c.spikes(5, 1).spikes(10, 1); } },
     /* Three gems, three stands. */
     trio: { n: 22, lay(c) { c.shelf(1.4).gem(2.9, 3, 0).gem(5, 0, 1).gem(7, 0, 2); [0, 1, 2].forEach((h) => c.socket(c.g - 5.6 + h * 2.3, 1, h)); c.gate(3).spikes(9, 2); } },
     /* They get up again. All of them, in one go. */
-    strike: { n: 18, lay(c) { c.crate(2.4); for (let i = 0; i < 3; i++) c.foeAt(c.foe, c.g - 1.2 - i * 1.6, 7.4, c.g - 0.4, { gang: c.id, again: true }); c.gate(); c.sign(4.4, 'strike'); } },
+    strike: { n: 18, lay(c) { c.crate(2.4); for (let i = 0; i < 3; i++) c.foeAt(c.foe, c.g - 1.2 - i * 1.6, 7.4, c.g - 0.4, { gang: c.id, again: true }); c.gate(); } },
     /* A gun too high to reach. Meet its shot in the air. */
-    sniper: { n: 14, lay(c) { c.gun(c.g - 0.6, 4.4, 1.7, { gang: c.id }).gate(); c.spikes(c.g - 4, 2); c.sign(1.4, 'sniper'); } },
+    sniper: { n: 14, lay(c) { c.gun(c.g - 0.6, 4.4, 1.7, { gang: c.id }).gate(); c.spikes(c.g - 4, 2); } },
     /* The bullseye is behind you. The gun is not. */
-    behind: { n: 14, lay(c) { c.gun(c.g - 0.6, 3.5, 1.7, { again: true }).target(0.7, 3.95).gate(); c.sign(3.4, 'behind'); } },
+    behind: { n: 14, lay(c) { c.gun(c.g - 0.6, 3.5, 1.7, { again: true }).target(0.7, 3.95).gate(); } },
     /* No crate, but something much harder is hanging about. */
-    ram: { n: 14, lay(c) { c.crusher(5.4).gate(1, true); c.sign(1.6, 'ram'); } },
+    ram: { n: 14, lay(c) { c.crusher(5.4).gate(1, true); } },
     /* A bridge that lasts just long enough. */
-    dash: { n: 22, deep: 4, flat: true, lay(c) { c.chasm(6, 13).span(6, 13).rune(3.4, 2.6, (16 * T) / 106 + 0.55); c.sign(1.6, 'dash'); } },
+    dash: { n: 22, deep: 4, flat: true, lay(c) { c.chasm(6, 13).span(6, 13).rune(3.4, 2.6, (16 * T) / 106 + 0.55); } },
     /* The bridge runs on slime. */
-    herd: { n: 26, deep: 4, flat: true, lay(c) { c.dig(6, 2, 2).plate(7, -2).foeAt(c.calm, 3, 1.5, 5.4, { again: true }).chasm(10, 12).span(10, 12); c.sign(1.2, 'foe'); } },
+    herd: { n: 26, deep: 4, flat: true, lay(c) { c.dig(6, 2, 2).plate(7, -2).foeAt(c.calm, 3, 1.5, 5.4, { again: true }).chasm(10, 12).span(10, 12); } },
   };
   PBA.PUZZLES = KINDS;
 
@@ -167,13 +167,12 @@
       const k = KINDS[kind], n = Math.max(k.n, o.n || 0) + 1, all = n + 1 + (c0(k) ? 0 : 3), row = this.row; // room for a run-up behind the gate
       this.seg(all); this.earth(this.o, all, row);
       for (let i = 0; i < all; i++) L.floors[this.o + i] = row;
-      const last = L.checkpoints[L.checkpoints.length - 1];
-      if (!last || this.o - last.x / T > 20) L.checkpoints.push({ x: (this.o + 0.5) * T, y: row * T });
       const top = this.roof || Math.max(0, row - (L.gravity < 0.8 ? 17 : 12));
       const c = this.lay(kind, this.o + 1, n, row, top, 1, o); // one column for the flag
       this.row = row - (c.rise || 0);
       if (k.flat && c.rise) for (let i = 9; i < all; i++) L.floors[this.o + i] = this.row;
       this.mark(this.cx - 0.6, this.row, 0.8);
+      L.checkpoints.push({ x: (this.cx - 1.7) * T, y: this.row * T, won: true }); // past the gate, so it is never solved twice
       this.at(this.o, this.row, all);
     });
     return this;
@@ -198,7 +197,8 @@
     const room = W - hole * 2, x0 = 2 + hole, need = kinds.map((k) => KINDS[k].n), spare = room - need.reduce((n, k) => n + k, 0);
     let x = 0;
     if (spare < 0) throw new Error(`${L.id}: ${kinds} need ${room - spare} columns, have ${room}`);
-    L.checkpoints.push({ x: (left ? x0 + (up ? 0.6 : -0.6) : L.w - x0 + (up ? -0.6 : 0.6)) * T, y: row * T });
+    const out = (left ? east : west) + hole / 2; // climbing, the flag waits past the gate; going down there is only a hole there
+    L.checkpoints.push(up ? { x: out * T, y: row * T, won: true } : { x: (left ? x0 - 0.6 : L.w - x0 + 0.6) * T, y: row * T });
     kinds.forEach((kind, i) => { const n = need[i] + Math.floor(spare / kinds.length) + (i ? 0 : spare % kinds.length); b.lay(kind, left ? x0 + x : L.w - x0 - x - n, n, row, roof, left ? 1 : -1, o); x += n; });
     return { hole, roof, x: left ? east : west };
   }
@@ -231,7 +231,7 @@
    *  down to make room for it. */
   B.wedge = function (row, ...args) {
     const [kinds, o] = split(args), L = this.level, add = HIGH + 2 + thick(kinds) + (o.air === undefined ? 5 : o.air), W = L.w, cut = row * W, here = this.row;
-    for (const k of ['tiles', 'back']) { const t = new Uint8Array(L[k].length); t.set(L[k].subarray(0, cut)); t.set(L[k].subarray(cut, t.length - add * W), cut + add * W); for (let y = row; y < row + add; y++) for (let x = 0; x < W; x++) t[y * W + x] = k === 'tiles' ? (x < 2 || x >= W - 2 ? SOLID : EMPTY) : 1; L[k] = t; }
+    for (const k of ['tiles', 'back', 'wet']) { const t = new Uint8Array(L[k].length); t.set(L[k].subarray(0, cut)); t.set(L[k].subarray(cut, t.length - add * W), cut + add * W); for (let y = row; y < row + add; y++) for (let x = 0; x < W; x++) t[y * W + x] = k === 'tiles' ? (x < 2 || x >= W - 2 ? SOLID : EMPTY) : k === 'back' ? 1 : 0; L[k] = t; }
     for (const k in L) if (Array.isArray(L[k])) for (const q of L[k]) if (k === 'doors' || k === 'cracks') { if (q.ty >= row) q.ty += add; } else if (q && typeof q === 'object' && q.y >= row * T) { q.y += add * T; if (q.top !== undefined) q.top += add * T; if (q.ty !== undefined) q.ty += add * T; if (q.rail) for (const r of q.rail) r[1] += add * T; }
     if (L.goal.y >= row * T) L.goal.y += add * T;
     const i = L.route.findIndex((r) => r.y >= row * T), rest = L.route.splice(i);

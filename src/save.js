@@ -8,7 +8,7 @@
 
   class Save {
     constructor() {
-      this.data = { levels: {}, at: 0, all: false, escaped: false };
+      this.data = { levels: {}, at: 0, all: false, escaped: false, rescued: false };
       try { Object.assign(this.data, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* storage may be blocked */ }
       const d = this.data; // a damaged save must not stop the game
       if (!d.levels || typeof d.levels !== 'object') d.levels = {};
@@ -23,12 +23,15 @@
       const old = this.get(id);
       this.data.levels[id] = {
         letters: r.letters | ((old && old.letters) || 0), falls: old && old.falls !== undefined ? Math.min(old.falls, r.falls) : r.falls,
-        pot: r.pot || !!(old && old.pot), time: old ? Math.min(old.time, r.time) : r.time,
+        time: old ? Math.min(old.time, r.time) : r.time,
       };
       this.write();
       return !old;
     }
     setAt(i) { this.data.at = i; this.write(); }
+    /** Letters found in the whole game, out of `total`. */
+    get letters() { return PBA.LEVEL_ORDER.reduce((n, id) => { let b = PBA.levelMeta[id].boss ? 0 : (this.data.levels[id] || {}).letters | 0; for (; b; b >>= 1) n += b & 1; return n; }, 0); }
+    get total() { return PBA.LEVEL_ORDER.filter((id) => !PBA.levelMeta[id].boss).length * 5; }
     unlockAll() { this.data.all = true; this.write(); }
   }
   PBA.Save = Save;

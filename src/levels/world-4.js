@@ -8,7 +8,7 @@
     b.start(14, 17).sign(10, 'ice').run(11, 15).spikes(9, 1).run(12, 17).e('penguin', 8).letter(1.4, 5);
     b.pz('sniper');
     b.gap(4).run(6, 16).spikes(5, 1).gap(5).run(6, 14).spikes(4, 1).gap(5).run(10, 16).e('penguin', 6);
-    b.run(12, 17).flag(4).sign(9, 'fork');
+    b.run(12, 17).flag(4);
     b.fork((t) => {
       t.run(10, 17).e('penguin', 6).gap(5).run(4, 15).spikes(3, 1).gap(5).run(4, 14).spikes(3, 1).gap(5).run(4, 13).letter(1.4, 4.6).gap(6).run(9, 16).spikes(4, 1).e('snowman', 7);
     }, (t) => {
@@ -44,12 +44,14 @@
     b.at(30, 24, 2); b.fill(2, 24, 30, 24, 4).block(6, 24, 20, 2).block(8, 31, 24, 2);
     b.at(8, 31, 24).spikes(10, 3).spikes(16, 3).jelly(20, 2.4, 1.6, 2).jelly(14, 2.4, 1.6, 2.2).fly('fish', 8, 2, -4, 4).via(21, 2).letter(11.4, 4.4).via(-3, 0, 2);
     b.block(2, 38, 24, 2).at(2, 38, 24).flag(2.6).crush(8, 4.8, 4.8, 2.2).crush(13, 4.8, 4.8, 2.2, 0.5).crush(18, 4.8, 4.8, 2.2).letter(15.6, 1.2).via(26.6, 0, 2);
-    b.at(2, 48, 30).block(2, 48, 30, 2).jelly(22, 4, 3, 2.4).jelly(16, 4, 3, 2).jelly(10, 4, 3, 2.6).spikes(6, 18).clear(2, 48, 4, 2).fill(2, 48, 4, 2, 4).via(12, 4).letter(4.4, 5).via(2, -1, 1.6);
+    b.at(2, 48, 30).block(2, 48, 30, 2).jelly(22, 4, 3, 2.4).jelly(16, 4, 3, 2).spikes(12, 12).via(13, 4).letter(6, 5.4);
+    // Under a wall into an air pocket, over a dam and down a dry shaft.
+    b.block(11, 40, 2, 5).clear(6, 40, 5, 4).block(5, 43, 1, 5).clear(5, 40, 1, 3).clear(2, 40, 3, 10).via(9.5, 1.4).via(6.5, 3.6).via(3.5, 5.4).via(1.5, 2);
     // Out of the water into an ice hall.
-    b.fill(2, 50, 4, 3, 4).block(6, 50, 26, 3).block(2, 53, 4, 2).clear(2, 50, 4, 3).clear(6, 50, 0, 0);
+    b.block(6, 50, 26, 3).block(2, 53, 4, 2).clear(2, 50, 4, 3).clear(6, 50, 0, 0);
     b.block(2, 53, 1, 2).clear(3, 53, 3, 2).at(2, 60, 8).via(2.4, 0, 2).down(1, 2, 8, '#').flag(5).down(4, 13, 5, '#').spikes(0, 1).e('penguin', 3).down(3, 21, 4, '#').spikes(3, 1).letter(1.4, 4.2).down(4, 27, 5, '#').spikes(0, 1).down(4, 19, 4, '#').spikes(0, 1).down(4, 10, 4, '#').spikes(0, 1).loose(3, 6, 6).letter(2.6, 1.6);
     b.bottom(5).spikes(10, 3).e('penguin', 17).spikes(21, 2).via(15, 0, 1).goal(27);
-    b.wedge(62, 'trio', { from: 'R', step: true, sign: true }).wedge(14, 'heavy', { from: 'R' });
+    b.wedge(62, 'trio', { from: 'R', step: true }).wedge(14, 'heavy', { from: 'R' });
   });
 
   /* 4-4. A tower full of icicles that let go. */
@@ -63,7 +65,7 @@
   });
 
   /* 4-5. Into the wind along a ridge. */
-  registerLevel('blizzard-ridge', { name: 'BLIZZARD RIDGE', biome: 'snow' }, (b) => {
+  registerLevel('blizzard-ridge', { name: 'BLIZZARD RIDGE', biome: 'snow', sky: 'blizzard' }, (b) => {
     b.start(12, 17).sign(8, 'wind');
     b.run(12, 16).wind(0, -4, 44, 22, -52, 0, 3.6).spikes(3, 1).e('slime', 7).gap(4).run(6, 15).spikes(0, 1).gap(4).run(5, 13).letter(2.5, 4.4).gap(5).run(9, 15).spikes(2, 1).e('snowman', 7);
     b.sky((t) => {

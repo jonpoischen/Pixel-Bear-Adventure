@@ -90,6 +90,7 @@
       }
       if (this.ctx.state === 'suspended') this.ctx.resume();
       if (this.wantMusic && !this.playing) this.startMusic(this.wantMusic);
+      if (this.rainAt && !this.rain) this.setRain(this.rainAt);
     }
     apply() {
       try { localStorage.setItem('pba-sound', JSON.stringify(this.settings)); } catch (e) { /* storage may be blocked */ }
@@ -164,7 +165,8 @@
         case 'crack': for (let i = 0; i < 4; i++) { N({ at: i * 0.13, len: 0.05, vol: 0.2, f: 3000 }); T({ type: 'square', f: 1500 - i * 160, at: i * 0.13, len: 0.03, vol: 0.09 }); } break;
         case 'shatter': N({ len: 0.4, vol: 0.28, f: 3200 }); seq(['E7', 'C7', 'G6', 'D7', 'A6', 'E6'], 0.05, { type: 'sine', len: 0.22, vol: 0.14 }); break;
         case 'ufo': for (let i = 0; i < 9; i++) T({ type: 'sine', f: i & 1 ? 620 : 430, f2: i & 1 ? 430 : 620, at: i * 0.2, len: 0.21, vol: 0.2, attack: 0.02 }); break;
-        case 'pot': seq(['G5', 'C6', 'E6', 'G6', 'C7', 'E7'], 0.075, { type: 0, len: 0.24, vol: 0.17 }); break;
+        case 'thunder': N({ len: 1.9, vol: 0.4, type: 'lowpass', f: 190 }); N({ at: 0.1, len: 0.5, vol: 0.2, type: 'lowpass', f: 700 }); for (let i = 0; i < 5; i++) T({ type: 'sine', f: 58 - i * 5, at: i * 0.22, len: 0.3, vol: 0.26 }); break;
+        case 'sad': seq(['E5', 'C5', 'A4', 'E4'], 0.24, { type: 0, len: 0.34, vol: 0.16 }); seq(['A2', 'F2'], 0.5, { type: 'triangle', len: 0.6, vol: 0.3 }); break;
         case 'hurt': T({ type: 'sawtooth', f: 420, f2: 110, len: 0.24, vol: 0.2 }); N({ len: 0.1, vol: 0.14, type: 'lowpass', f: 1200 }); break;
         case 'die': seq(['E5', 'D#5', 'D5', 'A4', 'E4'], 0.1, { type: 0, len: 0.18, vol: 0.19 }); break;
         case 'checkpoint': seq(['C5', 'E5', 'G5', 'C6', 'G5', 'C6'], 0.07, { type: 0, len: 0.2, vol: 0.18 }); break;
@@ -200,6 +202,19 @@
       this.step = 0;
       this.nextAt = this.ctx.currentTime + 0.08;
       this.timer = setInterval(() => this.schedule(), 40);
+    }
+    /** A soft bed of rain under the music, while it lasts. */
+    setRain(level) {
+      this.rainAt = level;
+      if (!this.ctx) return;
+      const c = this.ctx;
+      if (!this.rain && level) {
+        const src = c.createBufferSource(), f = c.createBiquadFilter(); src.buffer = this.noise; src.loop = true; src.loopEnd = this.noise.duration;
+        f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.35;
+        this.rain = c.createGain(); this.rain.gain.value = 0;
+        src.connect(f); f.connect(this.rain); this.rain.connect(this.sfxBus); src.start();
+      }
+      if (this.rain) this.rain.gain.setTargetAtTime(level * 0.11, c.currentTime, 0.5);
     }
     stopMusic() { this.wantMusic = null; this.playing = false; clearInterval(this.timer); }
     schedule() {

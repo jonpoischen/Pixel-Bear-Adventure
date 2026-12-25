@@ -25,6 +25,14 @@
         this.add({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 20, g, drag: 1.5, life: rnd(0.28, 0.55), size: pick([1, 2, 2]), color: pick(colors), shrink: true });
       }
     }
+    /** A sprite breaks into tumbling blocks of its own pixels. */
+    pieces(s, frame, x, y, cut = 8) {
+      const l = x - s.ax, top = y - s.ay;
+      for (let j = 0; j < s.fh; j += cut) for (let i = 0; i < s.fw; i += cut) {
+        const w = Math.min(cut, s.fw - i), h = Math.min(cut, s.fh - j), cx = i + w / 2 - s.ax, cy = j + h / 2 - s.fh / 2;
+        this.add({ kind: 'piece', img: s.img, sx: frame * s.fw + i, sy: j, w, h, x: l + i + w / 2, y: top + j + h / 2, vx: cx * 7 + rnd(-40, 40), vy: cy * 5 - rnd(90, 190), g: 620, life: rnd(0.65, 1), spin: pick([-1, 1]) * rnd(6, 12) });
+      }
+    }
     ring(x, y) { // little puffs under a double jump
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2;
@@ -75,6 +83,9 @@
           g.fillRect(x - 1, y - 1, 1, 1); g.fillRect(x + 1, y - 1, 1, 1); g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y + 1, 1, 1);
         } else if (p.kind === 'bubble') {
           g.fillRect(x, y - 1, 2, 1); g.fillRect(x - 1, y, 1, 2); g.fillRect(x + 2, y, 1, 2); g.fillRect(x, y + 2, 2, 1);
+        } else if (p.kind === 'piece') {
+          if (u > 0.7 && Math.floor(p.t * 30) & 1) continue;
+          g.save(); g.translate(x, y); g.rotate((Math.floor(p.t * p.spin) * Math.PI) / 2); g.drawImage(p.img, p.sx, p.sy, p.w, p.h, -(p.w >> 1), -(p.h >> 1), p.w, p.h); g.restore();
         } else if (p.kind === 'petal') {
           const flat = Math.sin(p.t * 7 + p.sway) > 0;
           g.fillRect(x, y, flat ? 3 : 2, flat ? 1 : 2);

@@ -4,10 +4,10 @@
   const { registerLevel } = root.PBA;
 
   /* 6-1. Over the graves, or under them. */
-  registerLevel('graveyard-shift', { name: 'GRAVEYARD SHIFT', biome: 'grave', h: 40 }, (b) => {
+  registerLevel('graveyard-shift', { name: 'GRAVEYARD SHIFT', biome: 'grave', h: 40, sky: 'rain' }, (b) => {
     b.start(11, 17).sign(8, 'ghost').run(12, 17).ghost(9, 3).spikes(4, 1).e('skeleton', 9.4).run(6, 14).spikes(4, 1).gap(6).run(4, 14).spikes(0, 1).gap(6).ghost(5, 4).run(9, 16).e('skeleton', 6).letter(2, 4.6);
     b.pz('bowl');
-    b.run(11, 17).flag(3.4).sign(8, 'fork');
+    b.run(11, 17).flag(3.4);
     b.fork((t) => {
       t.run(9, 17).e('skeleton', 6).spikes(3, 1).gap(6).run(3, 15).spikes(2, 1).gap(6).ghost(3, 4).run(3, 14).spikes(0, 1).gap(6).run(3, 13).letter(1.4, 4.4).gap(6).run(9, 16).e('skeleton', 6).spikes(2, 1);
     }, (t) => {
@@ -61,7 +61,7 @@
   });
 
   /* 6-5. A free ride. In a coffin. */
-  registerLevel('coffin-coaster', { name: 'COFFIN COASTER', biome: 'grave', h: 40 }, (b) => {
+  registerLevel('coffin-coaster', { name: 'COFFIN COASTER', biome: 'grave', h: 40, sky: 'storm' }, (b) => {
     const ride = (pts, v) => { b.rail(pts, v); pts.slice(1, -1).forEach(([x, u]) => b.via(x + 1, u, 1)); return b; };
     b.start(11, 14);
     b.pz('behind');
@@ -80,18 +80,18 @@
   registerLevel('cannon-keep', { name: 'CANNON KEEP', biome: 'grave', h: 34 }, (b) => {
     b.start(11, 18);
     b.pz('sniper');
-    b.gap(32).barrel(2.4, 1.6, 90, 6, { ax: 4, period: 2.4 }).barrel(6.4, 9, 0, 6, { aims: [180, 90, 0, -90], beat: 0.34 }).bar(10.6, 9, 2, 1.5).barrel(15, 9, -90, 7, { aims: [0, -90, 180, 90], beat: 0.34 }).letter(15, 5).barrel(15, 0.4, 45, 5, { ax: 3, period: 2.2 }).bar(21, 5, 2, 1.7).barrel(24, 6.4, 0, 5, { ay: 5, period: 2.2 });
+    b.gap(32).barrel(2.4, 1.6, 90, 6, { ax: 4, period: 2.4 }).barrel(6.4, 9, 0, 6, { aims: [180, 90, 0, -90], beat: 0.34 }).barrel(15, 9, -90, 7, { aims: [0, -90, 180, 90], beat: 0.34 }).letter(15, 5).barrel(15, 0.4, 45, 5, { ax: 3, period: 2.2 }).barrel(24, 6.4, 0, 9, { ay: 4, period: 2.2 });
     b.run(8, 16).flag(2).turret(7.8, 1, -1, 1.6).e('skeleton', 5);
     b.pz('mail');
     b.sky((t) => {
-      t.run(4, 7).gap(18).barrel(2.5, 1.6, 0, 5, { auto: true }).barrel(9.4, 1.6, 0, 5, { aims: [90, 0, -90], beat: 0.4 }).buzz(12.6, 1.6, 0, 1.6, 1.6).ghost(8, 5, 12).letter(6.4, 1.6).run(5, 6).spikes(3, 1).gap(6).run(5, 7);
+      t.run(4, 7).gap(18).barrel(2.5, 1.6, 0, 5, { auto: true }).barrel(9.4, 1.6, 0, 5, { aims: [90, 0, -90], beat: 0.4 }).buzz(12.6, 1.6, 0, 1.6, 1.6).letter(6.4, 1.6).run(5, 6).ghost(4, 5, 8).spikes(3, 1).gap(6).run(5, 7);
     }, (t) => {
       t.run(7, 16).e('skeleton', 4).trench(6, 3).run(8, 16).turret(7.8, 0.5, -1, 1.3).spikes(2, 1).spikes(5, 1).run(9, 15).crush(3, 6.8, 6.8, 1.8).e('skeleton', 6.6).letter(3, 4).trench(6, 3).run(4, 15);
     }, { high: 7 });
     b.run(9, 17).flag(3);
     b.pz('trio');
-    b.gap(46).barrel(2, 2, 45, 5, { aims: [90, 45, 0, 45], beat: 0.32 }).barrel(7.6, 7.4, -45, 7, { auto: true }).barrel(13.6, 1.2, 90, 8, { ax: 4, period: 2.2 }).letter(17, 5).barrel(17.6, 10.4, 0, 6, { aims: [0, 90, 180, -90], beat: 0.32 }).bar(21.4, 10.4, 2, 1.4).barrel(26, 10.4, -90, 8, { auto: true }).barrel(26, 1, 0, 6, { aims: [90, 0], beat: 0.5 }).crush(30, 6, 7, 1.6).barrel(34.4, 1, 45, 6, { ay: 4, period: 2 }).barrel(40.4, 7.4, -45, 5, { auto: true });
-    b.run(8, 16).spikes(1, 1).e('skeleton', 5).gap(6).run(4, 14).letter(2, 4.4).spikes(3, 1).gap(7);
+    b.gap(46).barrel(2, 2, 45, 5, { aims: [90, 45, 0, 45], beat: 0.32 }).barrel(7.6, 7.4, -45, 7, { auto: true }).barrel(13.6, 1.2, 90, 8, { ax: 4, period: 2.2 }).letter(17, 5).barrel(17.6, 10.4, 0, 6, { aims: [0, 90, 180, -90], beat: 0.32 }).barrel(26, 10.4, -90, 8, { auto: true }).barrel(26, 1, 0, 6, { aims: [90, 0], beat: 0.5 }).crush(30, 6, 7, 1.6).barrel(34.4, 1, 45, 6, { ay: 4, period: 2 }).barrel(40.4, 7.4, -45, 9, { auto: true });
+    b.run(11, 16).spikes(4, 1).e('skeleton', 8).gap(6).run(4, 14).letter(2, 4.4).spikes(3, 1).gap(7);
     b.home(17).ghost(5, 6);
   });
 
@@ -122,13 +122,13 @@
   });
 
   /* 6-9. Everything at once, and a long way to fall. */
-  registerLevel('black-spire', { name: 'THE BLACK SPIRE', biome: 'grave', w: 28, h: 'tall' }, (b) => {
+  registerLevel('black-spire', { name: 'THE BLACK SPIRE', biome: 'grave', w: 28, h: 'tall', sky: 'storm' }, (b) => {
     b.tower();
     b.e('skeleton', 13).up(4, 6, 4, '#').spikes(0, 1).up(4, 13, 3, 'b', { period: 2 }).up(4, 19, 4).ghost(-6, 4, 13).up(4, 13, 2, 'c').up(4, 7, 3, '#').spikes(0, 1).letter(1.8, 4).up(4, 2, 3).spring(1.4).wallspikes(3.6, 8, 3).up(7, 9, 3).crush(5, 6, 6, 1.7).up(3, 16, 3, '#').spikes(0, 1).up(4, 21, 4).flag(2);
     b.vault('gallery');
     b.up(4, 13, 4, '.').orb(1.6, 0, 4, 3.2).orb(1.6, 0, 4, 3.2, 0.5).bar(1.6, 0, 3, -2).up(4, 5, 3).e('skeleton', 1.5).up(4, 11, 2, 'c').ghost(5, 3, 13).up(4, 16, 2, 'c').up(4, 21, 3, '#').spikes(2, 1).letter(1, 4).up(4, 14, 3, 'b', { period: 1.8 }).up(4, 8, 3, 'b', { period: 1.8, phase: 0.5 }).up(4, 2, 4).flag(2);
     b.vault('airlock').up(4, 2, 4);
-    b.barrel(6, 2, 45, 5, { aims: [90, 45, 0, 45], beat: 0.36 }).barrel(12, 7.4, 90, 6, { ax: 5, period: 2.2 }).bar(14.6, 10.4, 2, 1.6).barrel(14, 15, 135, 5, { aims: [0, 45, 90, 135], beat: 0.36 }).up(21, 4, 4, '#').spikes(3, 1).letter(1, 4.2).up(4, 11, 3).ghost(6, 4, 14).up(4, 17, 3, '#').spikes(0, 1).up(4, 21, 3).flag(1.6);
+    b.barrel(6, 2, 45, 5, { aims: [90, 45, 0, 45], beat: 0.36 }).barrel(12, 7.4, 90, 6, { ax: 5, period: 2.2 }).barrel(14, 15, 135, 5, { aims: [0, 45, 90, 135], beat: 0.36 }).up(21, 4, 4, '#').spikes(3, 1).letter(1, 4.2).up(4, 11, 3).ghost(6, 4, 14).up(4, 17, 3, '#').spikes(0, 1).up(4, 21, 3).flag(1.6);
     b.up(4, 14, 4, '.').sw(1, 6, 5.6, 2.2).bar(5, 2, 2, 1.6).up(3, 5, 4, '#').spikes(0, 1).letter(3, 4).up(4, 11, 2, 'c').spider(3.4, 5.4, 5, 1.7).up(4, 16, 2, 'c').up(4, 21, 3).up(4, 15, 3, 'b', { period: 1.7 }).up(4, 9, 3, 'b', { period: 1.7, phase: 0.5 }).letter(1.5).up(4, 2, 5, '#').spikes(4, 1).up(4, 9, 8, '#').goal(5.6);
   });
 

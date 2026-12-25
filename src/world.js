@@ -36,7 +36,7 @@
       this.squash = 0; // px: >0 squashed, <0 stretched
       this.stepT = 0;
       this.wet = false; this.slick = false; this.sunk = false;
-      this.barrel = null; this.heldT = 0; this.blast = 0; // inside / fired from a barrel
+      this.barrel = null; this.heldT = 0; this.blast = this.reach = 0; // inside / fired from a barrel
       this.exit = null; // portal just used, ignored until stepped away from
     }
     get left() { return this.x - this.w / 2; }
@@ -119,14 +119,12 @@
       this.letters = L.letters.map((d) => ({ x: d.x, y: d.y, i: d.i, got: false }));
       this.barrels = L.barrels.map((d) => new Barrel(d));
       this.pep = L.peppermint ? { x: L.peppermint.x, y: L.peppermint.y, fate: L.peppermint.fate, vy: 0, stage: 0, t: 0 } : null;
-      this.pots = L.pots.map((d) => ({ x: d.x, y: d.y, got: false }));
       this.checkpoints = L.checkpoints.map((c) => ({ x: c.x, y: c.y, active: false, t: 0 }));
       this.platforms = L.platforms.map((d) => new Platform(d));
       this.springs = L.springs.map((d) => ({ x: d.x, y: d.y, t: 9 }));
       this.hearts = L.hearts.map((d) => ({ x: d.x, y: d.y, got: false }));
       this.respawnPoint = L.spawn;
       this.collected = 0; // bit per letter
-      this.secretFound = false;
       this.finished = false;
       this.force = L.force ? new PBA.Force(this) : null;
       this.spawnEnemies();
@@ -328,17 +326,26 @@
       if (Math.abs(p.vx) < 1) p.vx = 0;
       if (Math.abs(p.vy) < 1) p.vy = 0;
       if (p.vx) p.face = Math.sign(p.vx);
-      p.blast = (b.def.range * T) / K.blastSpeed; p.flipT = p.blast + 0.1;
+      p.blast = (b.def.range * T) / K.blastSpeed; p.reach = 0.3; p.flipT = p.blast + 0.1;
       this.emit('blast', { x: b.x, y: b.y, angle: b.angle });
     }
     flyBlast(dt) {
       const p = this.player, vx = p.vx, vy = p.vy;
       p.blast -= dt; p.grounded = false;
-      if (vx) this.moveX(vx * dt);
-      if (vy) this.moveY(vy * dt);
+      // A shot aimed near enough at another barrel always gets there: it flies
+      // on for as long as it takes, and bends a little to meet the barrel.
+      const s = K.blastSpeed; let goal = null;
+      for (const b of this.barrels) {
+        const dx = b.x - p.x, dy = b.y - (p.y - 7), on = (dx * vx + dy * vy) / s, off = (dx * vy - dy * vx) / s; // ahead, and to the side
+        if (b.cool <= 0 && on > 0 && Math.abs(off) < 34 && on < (Math.max(0, p.blast) + p.reach) * s && (!goal || on < goal.on)) goal = { on, off };
+      }
+      if (p.blast <= 0 && p.reach > 0 && goal) { p.blast = dt; p.reach -= dt; }
+      const side = goal ? Math.max(-150, Math.min(150, (goal.off / Math.max(14, goal.on)) * s)) : 0, sx = (vy / s) * side, sy = (-vx / s) * side;
+      if (vx + sx) { this.moveX((vx + sx) * dt); }
+      if (vy + sy) { this.moveY((vy + sy) * dt); }
       if (p.vx !== vx || p.vy !== vy || p.grounded) p.blast = 0;
       if (p.blast > 0) return;
-      p.blast = 0; p.airJumps = 1; p.vx *= 0.5; p.vy *= 0.45; p.flipT = Math.min(p.flipT, 0.2);
+      p.blast = 0; p.airJumps = 1; p.vx *= 0.72; p.vy *= 0.55; p.flipT = Math.min(p.flipT, 0.2);
     }
 
     /** Swim stroke. With the head above water it becomes a proper jump out. */
@@ -443,9 +450,10 @@
       if (b.hidden || Math.abs(p.x - b.x) >= (p.w + b.w) / 2 || p.y <= b.top || p.top >= b.y) return;
       if (p.vy > 0 && !p.grounded && p.py <= b.py - b.h + 9) {
         const away = p.x < b.x ? -1 : 1;
+        if (b.type === 'king' && p.invuln <= 0 && b.mode !== 'intro') { p.y = b.top; this.emit('clang', { x: p.x, y: p.y }); this.hurt(b); return; } // that crown has points
         p.y = b.top; p.vy = -K.stompBounceHeld; p.vx = away * 110;
         p.jumping = false; p.airJumps = 1; p.flipT = 0; p.squash = -3;
-        if (b.open && b.safe <= 0) b.hit(this);
+        if (b.open && b.safe <= 0 && b.type !== 'king') b.hit(this);
         else this.emit('clang', { x: p.x, y: p.y });
       } else if (p.invuln <= 0 && b.safe <= 0 && b.mode !== 'intro') this.hurt(b);
     }
@@ -593,10 +601,6 @@
         d.got = true; this.collected |= 1 << d.i;
         this.emit('letter', d);
       }
-      for (const d of this.pots) if (!d.got && near({ x: d.x, y: d.y - 7 }, 12, 14)) {
-        d.got = true; this.secretFound = true;
-        this.emit('pot', d);
-      }
       for (const c of this.checkpoints) if (!c.active && Math.abs(c.x - cx) < 12 && Math.abs(c.y - p.y) < 40) {
         c.active = true; c.t = 0;
         this.respawnPoint = { x: c.x, y: c.y };
@@ -620,7 +624,7 @@
     animate(dt) {
       const p = this.player;
       let a;
-      if (p.state === 'win') a = p.grounded && Math.abs(p.vx) < 5 ? 'cheer' : 'run';
+      if (p.state === 'win') a = !p.grounded || Math.abs(p.vx) >= 5 ? 'run' : this.pep && this.pep.fate === 'ufo' ? 'idle' : 'cheer'; // nothing to cheer about while she is gone
       else if (p.barrel) a = 'idle';
       else if (p.lock > 0) a = 'hurt';
       else if (p.wet && !p.grounded) a = 'swim';

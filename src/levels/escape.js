@@ -8,7 +8,7 @@
   registerLevel('the-escape', { name: 'THE ESCAPE', biome: 'station', gravity: 1, force: true, intro: true, extra: true, test: true }, (b) => {
     b.ceiling(3);
     // The laboratory: two bears in tanks, two scientists.
-    b.start(29, 17).sign(10, 'force').e('alien', 14).e('alien', 18);
+    b.start(29, 17).sign(7.6, 'move').sign(11.4, 'force').sign(22.6, 'jump').sign(27, 'double').e('alien', 14).e('alien', 18);
     b.level.spawn = { x: 6 * T, y: 17 * T };
     b.level.lab = { tank: 6 * T, pep: 21 * T, screen: 13.5 * T, y: 17 * T };
     // A wall one crate too high.

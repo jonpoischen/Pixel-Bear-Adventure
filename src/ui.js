@@ -187,7 +187,6 @@
       const got = world.collected >> i & 1, hop = fx.letterPop > 0 && (i === fx.letter || world.collected === 31) ? Math.round(Math.abs(Math.sin(fx.letterPop * 12 + i)) * 3) : 0;
       g.drawImage(S.slots[i].img, got ? 11 : 0, 0, 11, 11, 6 + i * 12, 24 - hop, 11, 11);
     }
-    if (world.secretFound) g.drawImage(S.pot.img, 68, 21);
   };
 
   /** Ordered-dither fade: amount 0 (clear) to 1 (dark), in 16 flat steps. */

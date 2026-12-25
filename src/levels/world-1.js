@@ -7,15 +7,15 @@
 
   /* 1-1. The basics, quickly, and the first fork: over the hole or into it. */
   registerLevel('whispering-woods', { name: 'WHISPERING WOODS', biome: 'woods', h: 40 }, (b) => {
-    b.start(12, 17).sign(8, 'move');
-    b.run(8, 15).sign(2, 'jump').letter(5, 3.6);
+    b.start(12, 17);
+    b.run(8, 15).letter(5, 3.6);
     b.run(14, 17).sign(2, 'stomp').e('slime', 9);
-    b.run(9, 17).sign(2.5, 'force').crate(6).pz('weight', { sign: true });
+    b.run(9, 17).crate(6).pz('weight');
     b.gap(4);
     b.run(10, 16).spikes(4, 2).e('slime', 8);
-    b.run(8, 12).sign(2, 'double').e('mushroom', 5);
+    b.run(8, 12).e('mushroom', 5);
     b.gap(6);
-    b.run(13, 17).flag(3).sign(9, 'fork');
+    b.run(13, 17).flag(3);
     b.fork((t) => {
       t.run(9, 17).e('slime', 6).run(8, 14).spikes(3, 2).e('mushroom', 6.5);
       t.gap(4).run(5, 12).letter(2.5, 4.4).gap(4).run(8, 15).spikes(2, 1).spikes(6, 1);
@@ -31,7 +31,7 @@
     b.run(14, 15).e('mushroom', 5).spikes(7, 2).e('slime', 11);
     b.gap(6);
     b.run(7, 13).letter(3.5, 4.8);
-    b.pz('foe', { sign: true });
+    b.pz('foe');
     b.home(18);
   });
 
@@ -46,12 +46,12 @@
       t.run(8, 15).e('frog', 5);
     });
     b.run(12, 17).flag(5);
-    b.pz('wall', { sign: true });
-    b.den(12, 8); // one of the two hidden pots in the game
+    b.pz('wall');
+    b.gap(4).run(12, 17).e('slime', 7);
     b.gap(5).run(3, 14).gap(4).run(3, 12).fly('bird', 2, 5, -6, 6).gap(4).run(3, 10).letter(1.5, 4.2).gap(5).run(3, 13);
     b.gap(12).cr(0.8, 0, 3, 4, -0.7).fly('bird', 7, 7, -5, 5);
     b.run(10, 17).e('frog', 6).spikes(1, 1);
-    b.pz('target', { sign: true });
+    b.pz('target');
     b.sky((t) => {
       t.run(5, 6).gap(6).run(3, 5).gap(6).buzz(3, 1.6, 0.4, 1.2, 2.2).run(3, 6).letter(1.5, 4.4).gap(7).run(4, 8);
     }, (t) => {
@@ -59,7 +59,7 @@
       t.gap(4);
     });
     b.run(10, 17).flag(4);
-    b.pz('bowl', { sign: true });
+    b.pz('bowl');
     b.gap(6).run(3, 15).spikes(1, 1).gap(5).run(9, 13).e('slime', 4).fly('bird', 5, 5).gap(7);
     b.home(18);
   });
@@ -96,34 +96,34 @@
     b.at(2, 78, 6).via(2.5, 0, 2).down(3, 3, 8, '#').flag(4).spikes(0, 1);
     b.down(4, 14, 3, '#').spikes(2, 1).down(4, 20, 4, '#').spikes(0, 1).letter(2.5, 1.6).down(4, 13, 3, '#').bat(3, 5).down(3, 5, 4, '#').spikes(0, 1);
     b.bottom(5).spikes(8, 3).spikes(15, 3).e('mushroom', 13).letter(16.5, 4.2).goal(21.5);
-    b.wedge(47, 'double', { from: 'R', sign: true }).wedge(23, 'ram', { from: 'R', sign: true });
+    b.wedge(47, 'double', { from: 'R' }).wedge(23, 'ram', { from: 'R' });
   });
 
   /* 1-5. Barrels. Get in, pick your moment, get out. */
   registerLevel('barrel-brambles', { name: 'BARREL BRAMBLES', biome: 'woods', h: 30 }, (b) => {
     b.start(12, 17).sign(8, 'barrel');
-    b.gap(12).barrel(1, 2, 0, 8);
+    b.gap(12).barrel(1, 2, 0, 12);
     b.run(6, 16).spikes(2, 1);
     b.gap(20).barrel(1.5, 2.5, 45, 5).barrel(6.5, 7.4, 0, 6).barrel(14.5, 7.4, -45, 5).buzz(10.5, 7, 0, 2, 2.2).letter(10.5, 7.4);
     b.run(9, 17).e('slime', 5).flag(2);
-    b.pz('bridge', { sign: true });
-    b.gap(26).barrel(2, 2.4, 90, 6, { aims: [90, 45, 0, 45] }).barrel(8, 8.4, 0, 6, { aims: [0, -45, -90, -45] }).barrel(16, 8.4, 0, 6, { ay: 6, period: 3.4 }).buzz(12, 8.4, 0, 1.6, 2).buzz(20.5, 5, 0, 2.4, 2.6).letter(12, 8.4);
+    b.pz('bridge');
+    b.gap(26).barrel(2, 2.4, 90, 6, { aims: [90, 45, 0, 45] }).barrel(8, 8.4, 0, 6, { aims: [0, -45, -90, -45] }).barrel(16, 8.4, 0, 10, { ay: 4, period: 3.4 }).buzz(12, 8.4, 0, 1.6, 2).buzz(20.5, 5, 0, 2.4, 2.6).letter(12, 8.4);
     b.run(5, 14).spikes(4, 1).gap(4).run(9, 16).e('mushroom', 5).flag(2);
     // Barrel to barrel over a bramble sea: no floor for thirty columns.
     b.pz('target');
-    b.gap(36).barrel(2, 2, 0, 5, { ay: 5, period: 3 }).barrel(9, 4.5, 0, 5, { ay: 5, period: 3, phase: 0.5 }).bar(12.4, -1.6, 3, 2.4).letter(5.5, 4.4);
+    b.gap(36).barrel(2, 3.5, 0, 6, { ay: 3, period: 3 }).barrel(9, 5.5, 0, 6, { ay: 3, period: 3, phase: 0.5 }).bar(12.4, -1.6, 3, 2.4).letter(5.5, 4.4);
     b.barrel(16, 5, 45, 5, { aims: [45, 135, 225, 315] }).barrel(21.5, 10.2, 0, 7, { auto: true }).barrel(30, 10.2, -90, 6).buzz(26, 10, 0, 1.4, 1.8).barrel(30, 1.6, 0, 6, { aims: [0, 90] }).letter(30, 6);
     b.run(8, 16).e('slime', 5).spikes(7, 1).gap(6);
     b.run(7, 14).spikes(1, 2).letter(5, 4.6);
-    b.pz('mail', { sign: true });
+    b.pz('mail');
     b.home(18);
   });
 
   /* 1-6. Turning thorn wheels, with a rooty tunnel below. */
-  registerLevel('thornwood', { name: 'THORNWOOD', biome: 'woods', h: 40 }, (b) => {
+  registerLevel('thornwood', { name: 'THORNWOOD', biome: 'woods', h: 40, sky: 'rain' }, (b) => {
     b.start(11, 17).run(13, 16).bar(7, 1, 4, 3).run(6, 13).spikes(1, 1).spikes(5, 1);
     b.gap(5).bar(2.5, 0, 4, 2.6);
-    b.run(11, 17).letter(8.5, 4.4).bar(8.5, 2, 3, -2.4).sign(3, 'fork');
+    b.run(11, 17).letter(8.5, 4.4).bar(8.5, 2, 3, -2.4);
     b.fork((t) => {
       t.run(12, 17).bar(6, 0.5, 5, 3.4).run(5, 14).spikes(2, 1).gap(5).bar(2.5, -1, 3, 2).run(5, 14).gap(4).run(11, 16).e('hedgehog', 5).letter(9, 4).bar(9, 1, 2, -1.8);
     }, (t) => {
@@ -131,7 +131,7 @@
       t.trench(7, 3).mv(0, 0.5, 4, 0, 3.4).letter(3.5, 4.4).run(9, 31).bar(4.5, 0, 5, -3.6);
     });
     b.run(10, 17).flag(4);
-    b.pz('haul', { sign: true });
+    b.pz('haul');
     b.gap(14).sw(4, 7, 6, 3.4).sw(10.5, 7, 6, 3.4, 0.5).letter(7.2, 4.6);
     b.run(12, 16).spikes(2, 2).e('hedgehog', 7).bar(10, 3.6, 3, 2.2);
     b.run(3, 16).pz('rune');
@@ -155,22 +155,22 @@
     b.run(10, 14).flag(3).crate(5).spikes(7, 2);
     b.gap(6).run(6, 14).spikes(3, 1).run(7, 17).gap(5).run(3, 15).gap(5).run(3, 13).letter(1.5, 3.6).gap(6);
     b.run(12, 16).spikes(4, 3).run(8, 13).e('slime', 5).gap(6);
-    b.run(4, 13).pz('double', 'stone', { sign: true });
+    b.run(4, 13).pz('double', 'stone');
     b.home(20);
   });
 
   /* 1-8. Outside the tree this time, where the wind lives. */
-  registerLevel('canopy-climb', { name: 'CANOPY CLIMB', biome: 'woods', w: 26, h: 'tall' }, (b) => {
+  registerLevel('canopy-climb', { name: 'CANOPY CLIMB', biome: 'woods', w: 26, h: 'tall', sky: 'storm' }, (b) => {
     b.tower();
     b.e('frog', 12).up(3, 12, 4).up(3, 18, 4).e('slime', 2).wind(-10, 0, 4, 12, 0, -150);
     b.up(3, 13, 2, 'c').up(1, 8, 2, '.').via(1, 5, 1.6).up(9, 3, 4).letter(2, 1.6).wallspikes(-1, 5, 3).up(3, 9, 3).fly('bird', 4, 5, -5, 9);
     b.up(2, 14, 5, '#').spikes(4, 1).e('slime', 1.5).up(3, 20, 3).up(3, 14, 3).flag(1.5);
-    b.vault('tag', { sign: true });
+    b.vault('tag');
     b.up(3, 8, 3, '.').sw(1.5, 5, 5, 3).up(3, 3, 3).letter(1.5).wind(6, -2, 3, 14, 0, -165).up(9, 14, 4).fly('bird', 0, 4, -8, 6).spikes(3, 1);
     b.up(3, 20, 4).up(3, 15, 2, 'c').up(3, 10, 2, 'c').up(3, 4, 4).e('frog', 2).letter(1, 4.2);
     b.up(3, 10, 3, '#').spikes(0, 1).up(3, 15, 4).flag(2);
     // Pushed about by gusts.
-    b.vault('heavy', { sign: true });
+    b.vault('heavy');
     b.up(3, 20, 3).wind(-19, -4, 22, 16, -46, 0, 3.4).up(3, 14, 3).up(3, 8, 3).buzz(1.5, 2.2, 1.6, 0.4).up(3, 3, 3).up(3, 9, 3, '#').spikes(0, 1).letter(1.5, 4);
     b.up(3, 15, 3).up(3, 20, 3, '#').spikes(2, 1).up(3, 13, 3, '.').orb(1.5, -0.6, 3, 4).orb(1.5, -0.6, 3, 4, 0.5).up(5, 6, 4).letter(0.8, 4).fly('bird', 3, 5, -4, 10);
     b.up(3, 12, 8, '#').goal(5.5);
@@ -181,9 +181,9 @@
     b.start(11, 17).run(6, 15).spikes(3, 1);
     b.gap(16).bk(1, 0, 3, { phase: 0 }).bk(6, 0.6, 3, { phase: 0.5 }).bk(11, 1.2, 3, { phase: 0 }).buzz(7.5, 4, 3, 0.4, 3);
     b.run(9, 14).crush(4.5, 7, 7, 2.6).e('slime', 7).letter(8, 4);
-    b.pz('pair', { sign: true });
+    b.pz('pair');
     b.gap(5).run(13, 17).crush(4, 7, 7, 2.4).crush(8, 7, 7, 2.4, 0.5).spikes(5.5, 1);
-    b.run(10, 17).flag(3).sign(7, 'fork');
+    b.run(10, 17).flag(3);
     b.fork((t) => {
       t.run(8, 16).bar(4, 0.5, 5, -3).gap(12).orb(6, 1, 4.2, 4.6).orb(6, 1, 4.2, 4.6, 0.5).letter(6, 6.4).run(6, 14).spikes(2, 2).gap(6).run(7, 15).e('hedgehog', 4);
     }, (t) => {
@@ -191,10 +191,10 @@
       t.run(8, 30).e('mushroom', 5).spikes(2, 1).letter(4, 5).trench(4, 3).run(8, 31).crush(4, 10.6, 10.6, 2.2);
     });
     b.run(10, 17).flag(4);
-    b.pz('relay', { sign: true });
-    b.gap(24).barrel(1.5, 2, 45, 5).sw(9.5, 12, 8, 3.2).sw(16, 12, 8, 3.2, 0.5).barrel(22, 4.6, 90, 5, { aims: [90, 0] }).buzz(12.7, 6, 0.5, 1.6, 2.4).letter(12.7, 5.6);
+    b.pz('relay');
+    b.gap(24).barrel(1.5, 2, 45, 7).sw(9.5, 12, 8, 3.2).sw(16, 12, 8, 3.2, 0.5).barrel(22, 4.6, 90, 5, { aims: [90, 0] }).buzz(12.7, 6, 0.5, 1.6, 2.4).letter(12.7, 5.6);
     b.run(5, 14).spikes(4, 1).gap(5).run(4, 12).bar(2, 4, 3, 2.2).gap(5).run(4, 10).crush(2, 7, 7, 2.2);
-    b.pz('skeet', { sign: true });
+    b.pz('skeet');
     b.gap(12).cr(0.8, 0, 3, 4, -0.8).fly('bird', 6, 5, -5, 5);
     b.run(12, 15).spikes(2, 2).e('hedgehog', 7).spikes(9, 2).letter(10, 4.4).run(5, 12).gap(7);
     b.home(18);

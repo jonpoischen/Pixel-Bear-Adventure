@@ -6,8 +6,8 @@
   const PBA = root.PBA;
   const T = PBA.TILE;
 
-  const TILES = (PBA.TILES = { EMPTY: 0, SOLID: 1, PLANK: 2, CAVE: 3, WATER: 4, SPIKE: 5, SAND: 6 });
-  const LISTS = ['enemies', 'letters', 'pots', 'hearts', 'platforms', 'springs', 'checkpoints', 'hints', 'decor', 'secrets', 'barrels', 'bars', 'belts', 'winds', 'portals', 'route', 'crates', 'plates', 'doors', 'targets', 'runes', 'sockets', 'cracks', 'holds', 'puzzles'];
+  const TILES = (PBA.TILES = { EMPTY: 0, SOLID: 1, PLANK: 2, WATER: 4, SPIKE: 5, SAND: 6 });
+  const LISTS = ['enemies', 'letters', 'hearts', 'platforms', 'springs', 'checkpoints', 'hints', 'decor', 'barrels', 'bars', 'belts', 'winds', 'portals', 'route', 'crates', 'plates', 'doors', 'targets', 'runes', 'sockets', 'cracks', 'holds', 'puzzles'];
 
   class Level {
     constructor(meta) {
@@ -15,6 +15,7 @@
       Object.assign(this, meta); // id, name, biome, w, h, tall
       this.tiles = new Uint8Array(this.w * this.h);
       this.back = new Uint8Array(this.w * this.h); // rock wall behind the action
+      this.wet = new Uint8Array(this.w * this.h); // spikes that stand in water
       this.floors = []; // walking height per column, for things that roll
       this.spawn = { x: 32, y: 32 };
       for (const k of LISTS) this[k] = [];
@@ -29,6 +30,8 @@
       if (ty >= this.h) return TILES.EMPTY;
       return this.tiles[ty * this.w + tx];
     }
+    /** Water, or a spike with water round it. */
+    water(tx, ty) { return this.get(tx, ty) === TILES.WATER || (tx >= 0 && ty >= 0 && tx < this.w && ty < this.h && !!this.wet[ty * this.w + tx]); }
     solid(tx, ty) { return this.get(tx, ty) === TILES.SOLID; }
     /** Can something rest on top of this tile? */
     stand(tx, ty) { const t = this.get(tx, ty); return t === TILES.SOLID || t === TILES.PLANK; }
@@ -63,7 +66,7 @@
       const L = this.level;
       x = Math.round(x); y = Math.round(y); // half a tile would be lost, or land somewhere else
       for (let ty = Math.max(0, y); ty < Math.min(L.h, y + h); ty++)
-        for (let tx = Math.max(0, x); tx < Math.min(L.w, x + w); tx++) L.tiles[ty * L.w + tx] = tile;
+        for (let tx = Math.max(0, x); tx < Math.min(L.w, x + w); tx++) { const i = ty * L.w + tx; L.wet[i] = tile === TILES.SPIKE && (L.wet[i] || L.tiles[i] === TILES.WATER) ? 1 : 0; L.tiles[i] = tile; }
       return this;
     }
     block(x, y, w, h) { return this.fill(x, y, w, h, TILES.SOLID); }
@@ -286,16 +289,6 @@
     plate(dx, id) { this.level.plates.push({ x: (this.o + dx) * T, y: this.row * T, id }); return this; }
     door(dx, h, id, need = 1) { this.level.doors.push({ tx: this.o + dx, ty: this.row, h, id, need }); return this; }
     sign(dx, kind) { this.level.hints.push({ x: (this.o + dx) * T, y: this.row * T, kind }); return this; }
-    /** A shaft with a hidden cave behind its right wall. Used twice, no more. */
-    den(n = 22, cave = 12) {
-      this.row = 17; this.gap(4);
-      const x = this.o, L = this.level;
-      this.block(x, 24, 4, L.h - 24).plank(x, 21, 2);
-      this.run(n, 17).fill(x + 4, 20, cave, 4, TILES.CAVE);
-      L.secrets.push({ x: (x + 4) * T, y: 20 * T, w: cave * T, h: 4 * T });
-      L.pots.push({ x: (x + cave + 1) * T, y: 24 * T });
-      return this;
-    }
     /** A closed arena with a boss in it. */
     arena(type, n = 26) {
       this.run(n, 17); this.level.route = [];
@@ -339,11 +332,75 @@
      *  walls count in tiles, everything else in pixels. */
     crop(from, to) {
       const L = this.level, d = from * T, at = from * L.w, end = to * L.w;
-      L.tiles = L.tiles.slice(at, end); L.back = L.back.slice(at, end); L.h = to - from;
+      L.tiles = L.tiles.slice(at, end); L.back = L.back.slice(at, end); L.wet = L.wet.slice(at, end); L.h = to - from;
       for (const k of LISTS) for (const o of L[k]) { o.y -= d; if (o.top !== undefined) o.top -= d; if (o.ty !== undefined) o.ty -= k === 'doors' || k === 'cracks' ? from : d; if (o.rail) for (const p of o.rail) p[1] -= d; }
       for (const o of [L.goal, L.spawn]) if (o) o.y -= d;
       if (L.flood) { L.flood.y = L.h * T; L.flood.trigger -= d; L.flood.top = Math.max(0, L.flood.top - d); }
       this.row -= from;
+    }
+    /** Flags. The level files and puzzles offer more than are wanted; this keeps
+     *  the ones that split the level most evenly: none near the start or the
+     *  exit, no two close together, and each with firm ground on both sides. */
+    /** Spikes stacked in open air grow out of a floating block instead. */
+    anchorSpikes() {
+      const L = this.level;
+      for (let x = 0; x < L.w; x++) for (let y = 1; y < L.h; y++) {
+        if (!L.loneSpike(x, y)) continue;
+        let n = 1;
+        while (L.get(x, y + n) === TILES.SPIKE) n++;
+        if (n < 2) continue; // a flat row: those hang on chains
+        const i = (y + (n > 2 ? n >> 1 : 1)) * L.w + x;
+        L.tiles[i] = TILES.SOLID; L.wet[i] = 0;
+      }
+    }
+    /** Nobody lurks right where the bear comes back to life. */
+    clearFlags() {
+      const L = this.level, KEEP = 7 * T;
+      if (L.boss || L.test) return;
+      const open = (x, y) => { const tx = Math.floor(x / T), ty = Math.round(y / T); return L.stand(tx, ty) && !L.solid(tx, ty - 1) && L.get(tx, ty - 1) !== TILES.SPIKE; };
+      const same = (e, c) => Math.abs(e.y - c.y) < 3 * T;
+      for (const c of [L.spawn, ...L.checkpoints]) for (const e of L.enemies) {
+        if (e.min === undefined || !same(e, c) || Math.abs(e.x - c.x) >= KEEP) continue;
+        const dir = e.x < c.x ? -1 : 1, spots = [];
+        for (let d = KEEP; d >= 5 * T; d -= T / 2) spots.push(c.x + dir * d);
+        const to = spots.find((x) => (dir > 0 ? x > e.x && x < e.max - 6 : x < e.x && x > e.min + 6) && (!e.walks || open(x, e.y)));
+        if (to !== undefined) e.x = to;
+        else if (c !== L.spawn) { // no room for him: the flag steps back instead
+          const by = [48, 40, 32, 24, 16, 8].find((d) => { for (let k = 0; k <= d + 14; k += 8) if (!open(c.x - dir * k, c.y)) return false; return true; });
+          if (by) c.x -= dir * by;
+        }
+      }
+      for (const c of [L.spawn, ...L.checkpoints]) for (const e of L.enemies) if (e.min !== undefined && same(e, c)) { // and patrols turn back before it
+        if (e.x > c.x + 64) e.min = Math.max(e.min, Math.min(e.x - 24, c.x + 64)); else if (e.x < c.x - 64) e.max = Math.min(e.max, Math.max(e.x + 24, c.x - 64));
+      }
+    }
+    spaceFlags() {
+      const L = this.level;
+      if (L.boss || L.test || !L.checkpoints.length || !L.goal) return;
+      let len = 0;
+      const way = L.route.map((r, i) => {
+        const a = L.route[i - 1], leap = a && L.portals.some((o) => Math.hypot(o.x - a.x, o.y - a.y) < 40 && Math.hypot(o.tx - r.x, o.ty - r.y) < 20 * T);
+        if (a) len += leap ? 3 : Math.hypot(r.x - a.x, r.y - a.y) / T;
+        return { r, len };
+      });
+      const at = (o) => (L.tall ? way.reduce((b, q) => { const d = Math.hypot(q.r.x - o.x, q.r.y - o.y); return d < b[0] ? [d, q.len] : b; }, [1e9, 0])[1] : o.x / T);
+      const from = L.tall ? 0 : L.spawn.x / T, end = L.tall ? len : L.goal.x / T, least = Math.min(48, (end - from) * 0.34);
+      const all = L.checkpoints.map((c) => ({ c, at: at(c), cost: 1e9, prev: null })).sort((a, c) => a.at - c.at), first = { at: from, cost: 0 };
+      let last = null, best = 1e9;
+      all.forEach((k, i) => {
+        for (const q of [first, ...all.slice(0, i)]) if (k.at - q.at >= least && q.cost + (k.at - q.at) ** 2 < k.cost) { k.cost = q.cost + (k.at - q.at) ** 2; k.prev = q; }
+        if (k.c.won) k.cost -= 700; // rather after a puzzle than before one
+        if (k.cost < 1e8 && end - k.at >= least * 0.6 && k.cost + (end - k.at) ** 2 < best) { best = k.cost + (end - k.at) ** 2; last = k; }
+      });
+      const keep = [];
+      for (let k = last; k && k.c; k = k.prev) keep.unshift(k.c);
+      L.checkpoints = keep;
+      const firm = (x, y) => [-14, 0, 14].every((d) => { const tx = Math.floor((x + d) / T), ty = Math.round(y / T); return L.stand(tx, ty) && !L.solid(tx, ty - 1) && L.get(tx, ty - 1) !== TILES.SPIKE; });
+      for (const c of keep) {
+        const d = [0, 4, -4, 8, -8, 12, -12, 16, -16, 20, -20, 24, -24, 32, -32, 40, -40].find((n) => firm(c.x + n, c.y));
+        if (d === undefined) throw new Error(L.id + ': no firm ground for the flag at ' + (c.x / T).toFixed(1) + ',' + (c.y / T).toFixed(1));
+        c.x += d;
+      }
     }
     /** Trim the map to the cursor and check the author's work. */
     done() {
@@ -352,8 +409,8 @@
       else if (!L.tall) L.route = L.route.map((r, i) => [r, i]).sort((a, c) => a[0].seg - c[0].seg || a[0].x - c[0].x || a[1] - c[1]).map((r) => r[0]); // within one segment, left to right
       if (this.cx && this.cx !== L.w) {
         const w = this.cx, cut = (from) => { const to = new Uint8Array(w * L.h); for (let y = 0; y < L.h; y++) to.set(from.subarray(y * L.w, y * L.w + w), y * w); return to; };
-        const tiles = cut(L.tiles), back = cut(L.back);
-        L.tiles = tiles; L.back = back; L.w = w;
+        const tiles = cut(L.tiles), back = cut(L.back), wet = cut(L.wet);
+        L.tiles = tiles; L.back = back; L.wet = wet; L.w = w;
       }
       const bad = (what, o) => { throw new Error(L.id + ': ' + what + ' at ' + (o.x / T).toFixed(1) + ',' + (o.y / T).toFixed(1)); };
       const floor = (o) => L.stand(Math.floor(o.x / T), Math.round(o.y / T)) && !L.solid(Math.floor(o.x / T), Math.round(o.y / T) - 1);
@@ -365,6 +422,10 @@
         for (const r of L.route) if (r.letter !== undefined) r.letter = to[r.letter];
         order.forEach((l, i) => (l.i = i)); L.letters = order;
       }
+      this.spaceFlags();
+      this.anchorSpikes();
+      this.clearFlags();
+      if (L.goal) { const before = L.route.filter((r) => Math.abs(r.y - L.goal.y) < 40 && Math.abs(r.x - L.goal.x) > 24).pop(); L.goal.left = !!(L.tall && before && before.x > L.goal.x); } // the arrow points on, not back
       if (!L.boss && !L.test && (L.letters.length !== 5 || !L.goal)) throw new Error(L.id + ': has ' + L.letters.length + ' letters' + (L.goal ? '' : ' and no goal'));
       return L;
     }

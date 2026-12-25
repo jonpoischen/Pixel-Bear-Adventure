@@ -7,7 +7,7 @@
   registerLevel('dune-dash', { name: 'DUNE DASH', biome: 'desert', h: 40 }, (b) => {
     b.start(11, 17).sign(8, 'sand').quick(6, 4).run(5, 16).spikes(3, 1).quick(9, 4).fly('vulture', 5, 7, -5, 6).run(9, 15).e('scorpion', 5).letter(4, 4.6);
     b.pz('ram');
-    b.gap(5).run(4, 13).spikes(3, 1).gap(5).run(4, 12).spikes(0, 1).gap(6).run(12, 17).flag(4).sign(9, 'fork');
+    b.gap(5).run(4, 13).spikes(3, 1).gap(5).run(4, 12).spikes(0, 1).gap(6).run(12, 17).flag(4);
     b.fork((t) => {
       t.run(7, 17).e('scorpion', 4).quick(8).bar(4, 2.4, 3, 2.4).run(4, 15).spikes(3, 1).gap(6).run(4, 14).spikes(0, 1).gap(6).run(9, 16).fly('vulture', 4, 7, -6, 5).e('scorpion', 5).letter(5, 4.6);
     }, (t) => {
@@ -22,17 +22,16 @@
     b.home(17);
   });
 
-  /* 5-2. Hop from rock to rock while the sky takes a bite. One of the two
-   * hidden pots in the game is down a shaft here. */
+  /* 5-2. Hop from rock to rock while the sky takes a bite. */
   registerLevel('vulture-valley', { name: 'VULTURE VALLEY', biome: 'desert' }, (b) => {
     b.start(11, 16).gap(5).run(3, 14).gap(6).run(3, 13).fly('vulture', 2, 7, -8, 8).gap(6).run(3, 12).spikes(2, 1).gap(6).run(3, 14).letter(1.5, 4.6).gap(6).run(8, 16).e('scorpion', 4);
     b.pz('targets');
     b.sky((t) => {
-      t.run(5, 6).gap(7).run(3, 6).spikes(2, 1).gap(7).buzz(3.5, 1.6, 0, 1.6, 1.7).run(3, 5).fly('vulture', 2, 4, -8, 8).letter(1.5, 4).gap(6).cr(2, 0).gap(5).run(4, 8);
+      t.run(5, 6).gap(7).run(3, 6).spikes(2, 1).gap(7).buzz(3.5, 1.6, 0, 1.6, 1.7).run(3, 5).fly('vulture', 2, 4, -8, 8).letter(1.5, 4).gap(6).cr(2, 0).gap(4).run(5, 8);
     }, (t) => {
       t.run(8, 17).e('scorpion', 5).quick(9).run(5, 16).spikes(2, 1).trench(9, 3).cr(1.4, 0).cr(5.6, 0).run(8, 16).e('mummy', 3).e('scorpion', 6).letter(4, 4.6);
     });
-    b.run(9, 17).flag(3); b.den(12, 8).e('scorpion', 9);
+    b.run(9, 17).flag(3); b.gap(4).run(12, 17).e('scorpion', 8);
     b.pz('dash');
     b.gap(26).cr(1.4, 1, 2, 4.4, 1).fly('vulture', 9, 8, -7, 7).cr(11, 3.4).cr(15.4, 2).fly('vulture', 18, 9, -7, 7).cr(19.4, 1).cr(23, 0).letter(11.8, 6.4);
     b.run(9, 16).flag(3).spikes(6, 2);
@@ -61,7 +60,7 @@
   registerLevel('tomb-of-traps', { name: 'TOMB OF TRAPS', biome: 'pyramid', h: 40 }, (b) => {
     b.ceiling(8).start(10, 17).run(8, 17).crush(4, 9, 9, 2).spikes(6, 1).run(9, 15).e('mummy', 4).spikes(7, 1).letter(1.4, 4.4).trench(9, 3).cr(1, 0).cr(5.4, 0).loose(4.4, 7, 9).run(9, 16).crush(3, 8, 8, 1.8).crush(6.4, 8, 8, 1.8, 0.5);
     b.pz('snapshot');
-    b.run(9, 17).flag(3).sign(7, 'fork');
+    b.run(9, 17).flag(3);
     b.fork((t) => {
       t.run(8, 17).turret(7.6, 3.4, -1, 1.4).e('mummy', 5).run(6, 14).spikes(1, 1).spikes(4, 1).gap(6).bar(3, 0, 3, 2).run(4, 14).spikes(3, 1).gap(6).crush(3, 5.4, 9, 2).run(10, 16).e('mummy', 4).spikes(7, 1).letter(2, 4.4);
     }, (t) => {
@@ -76,7 +75,7 @@
   });
 
   /* 5-5. Hold on to your fringe. */
-  registerLevel('magic-carpet', { name: 'MAGIC CARPET', biome: 'desert', h: 40 }, (b) => {
+  registerLevel('magic-carpet', { name: 'MAGIC CARPET', biome: 'desert', h: 40, sky: 'sandstorm' }, (b) => {
     const ride = (pts, v) => { b.rail(pts, v); pts.slice(1, -1).forEach(([x, u]) => b.via(x + 1, u, 1)); return b; };
     b.start(11, 20);
     b.pz('haul');
@@ -137,7 +136,7 @@
   });
 
   /* 5-9. The needle. Nothing to hold on to but heat. */
-  registerLevel('sunstone-spire', { name: 'SUNSTONE SPIRE', biome: 'desert', w: 28, h: 'tall' }, (b) => {
+  registerLevel('sunstone-spire', { name: 'SUNSTONE SPIRE', biome: 'desert', w: 28, h: 'tall', sky: 'sandstorm' }, (b) => {
     b.tower();
     b.e('scorpion', 14).up(4, 6, 4, '#').spikes(3, 1).up(4, 13, 3).fly('vulture', 2, 6, -8, 8).up(4, 19, 3, '#').spikes(2, 1).up(3, 13, 2, 'c').up(4, 7, 3).letter(1.4, 4).up(3, 2, 3).spring(1.4).wallspikes(3.6, 8, 2).up(7, 8, 3).up(3, 14, 3, 'b', { period: 2.2 }).up(4, 20, 4).flag(1);
     b.vault('heavy');

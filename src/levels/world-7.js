@@ -8,7 +8,7 @@
   registerLevel('moon-hop', { name: 'MOON HOP', biome: 'space', h: 40 }, (b) => {
     b.start(12, 17).sign(8, 'moon').gap(9).run(6, 17).spikes(4, 2).gap(11).run(5, 14).spikes(0, 1).spikes(4, 1).gap(11).buzz(5.5, 4, 0, 3, 2.4).run(12, 17).e('alien', 6).letter(4, 7.6).spikes(9, 2);
     b.run(4, 17).pz('loft');
-    b.run(11, 17).flag(3).sign(8, 'fork');
+    b.run(11, 17).flag(3);
     b.fork((t) => {
       t.run(8, 17).e('alien', 5).gap(11).fly('ufo', 5, 9, -6, 6).run(4, 15).spikes(3, 1).gap(11).run(4, 13).spikes(0, 1).letter(2, 8).gap(11).run(9, 16).e('alien', 5).spikes(2, 1);
     }, (t) => {
@@ -23,7 +23,7 @@
   });
 
   /* 7-2. The locals, and their pets. */
-  registerLevel('crater-creatures', { name: 'CRATER CREATURES', biome: 'space' }, (b) => {
+  registerLevel('crater-creatures', { name: 'CRATER CREATURES', biome: 'space', sky: 'comets' }, (b) => {
     b.start(11, 17).run(13, 17).e('alien', 6).e('alien', 10).spikes(3, 2).run(7, 12).e('alien', 4).spikes(6, 1).gap(11).fly('ufo', 5, 10, -6, 6).run(9, 15).spikes(2, 2).e('alien', 6.4).letter(3, 8);
     b.pz('strike');
     b.sky((t) => {
@@ -61,7 +61,7 @@
     b.pz('heavy');
     b.gap(13).meteor(8, 16, 26, -8, 2).run(5, 15).spikes(4, 1).gap(13).meteor(12, 14, 26, -8, 2, 0.5).run(5, 13).spikes(0, 1).letter(2.4, 7.6).gap(12).fly('ufo', 6, 8, -7, 7).run(9, 17).flag(3).e('alien', 6);
     b.pz('trio');
-    b.gap(50).barrel(3, 2, 90, 9, { ax: 5, period: 2.4 }).barrel(8, 12, 0, 9, { aims: [180, 90, 0, -90], beat: 0.36 }).bar(13, 12, 3, 1.7).barrel(19, 12, -90, 10, { aims: [0, -90, 180, 90], beat: 0.36 }).letter(19, 7).barrel(19, 0.4, 0, 9, { auto: true }).buzz(24, 0.4, 0, 2.4, 1.6).barrel(30, 0.4, 45, 9, { ay: 5, period: 2.4 }).meteor(34, 20, 28, -8, 2).barrel(38.6, 9.2, -45, 8, { aims: [45, 0, -45, 0], beat: 0.36 }).barrel(45, 2.6, 45, 6, { auto: true }).letter(41.4, 6.2);
+    b.gap(50).barrel(3, 2, 90, 9, { ax: 5, period: 2.4 }).barrel(8, 12, 0, 9, { aims: [180, 90, 0, -90], beat: 0.36 }).barrel(19, 12, -90, 10, { aims: [0, -90, 180, 90], beat: 0.36 }).letter(19, 7).barrel(19, 0.4, 0, 9, { auto: true }).buzz(24, 0.4, 0, 2.4, 1.6).barrel(30, 0.4, 45, 9, { ay: 5, period: 2.4 }).meteor(34, 20, 28, -8, 2).barrel(38.6, 9.2, -45, 8, { aims: [45, 0, -45, 0], beat: 0.36 }).barrel(45, 2.6, 45, 6, { auto: true }).letter(41.4, 6.2);
     b.run(9, 16).spikes(2, 2).e('alien', 6).gap(13).meteor(9, 15, 26, -8, 1.9).run(4, 14).spikes(3, 1).letter(1.6, 8).gap(12);
     b.home(18);
   });
@@ -70,7 +70,7 @@
   registerLevel('space-station', { name: 'SPACE STATION', biome: 'station', h: 40 }, (b) => {
     b.ceiling(5).start(11, 17).run(16, 17).belt(1, 14, -58).spikes(4, 1).spikes(9, 1).turret(15.8, 4, -1, 1.6).run(9, 12).e('alien', 5).spikes(7, 2).letter(3, 5.4).trench(12, 3).crush(6, 7, 7.4, 2.2).run(12, 15).belt(0, 12, 58).spikes(5, 2).spikes(10, 2);
     b.pz('snapshot');
-    b.run(11, 17).flag(3).sign(8, 'fork');
+    b.run(11, 17).flag(3);
     b.fork((t) => {
       t.run(9, 17).turret(8.8, 5.6, -1, 1.5).e('alien', 5).run(9, 12).belt(0, 9, -58).spikes(3, 1).spikes(7, 1).gap(11).bar(5.5, 2, 3, 2).run(5, 12).spikes(0, 1).letter(3, 5.2).gap(11).crush(5.5, 6, 10, 2).run(9, 16).e('alien', 5);
     }, (t) => {
@@ -133,11 +133,11 @@
   });
 
   /* 7-9. The top of everything. */
-  registerLevel('last-orbit', { name: 'LAST ORBIT', biome: 'space', w: 30, h: 'tall' }, (b) => {
+  registerLevel('last-orbit', { name: 'LAST ORBIT', biome: 'space', w: 30, h: 'tall', sky: 'comets' }, (b) => {
     b.tower();
     b.e('alien', 14).up(8, 6, 3, '#').spikes(2, 1).up(8, 14, 4, '.').orb(1.6, 0, 4.4, 3.6).orb(1.6, 0, 4.4, 3.6, 0.5).bar(1.6, 0, 3, -2).letter(1.6, 1).up(8, 23, 3).fly('ufo', -8, 8, -7, 7).up(8, 14, 2, 'c').up(8, 5, 3, '#').spikes(0, 1).flag(1.6);
     b.vault('safe');
-    b.up(8, 13, 3, 'b', { period: 2 }).up(8, 21, 3, 'b', { period: 2, phase: 0.5 }).letter(1.6, 5).up(8, 12, 2, 'c').buzz(5, 3, 2, 2, 1.8).up(8, 4, 3).e('alien', 1.4).barrel(6, 2, 45, 7, { aims: [90, 45, 0, 45], beat: 0.34 }).barrel(13, 9, 90, 7, { ax: 5, period: 2 }).bar(15.6, 13, 2, 1.5).up(18, 22, 4, '#').spikes(0, 1).flag(2);
+    b.up(8, 13, 3, 'b', { period: 2 }).up(8, 21, 3, 'b', { period: 2, phase: 0.5 }).letter(1.6, 5).up(8, 12, 2, 'c').buzz(5, 3, 2, 2, 1.8).up(8, 4, 3).e('alien', 1.4).barrel(6, 2, 45, 7, { aims: [90, 45, 0, 45], beat: 0.34 }).barrel(13, 9, 90, 7, { ax: 5, period: 2 }).up(18, 22, 4, '#').spikes(0, 1).flag(2);
     b.up(8, 13, 4, '.').orb(1.6, 0, 3.4, -2.8).orb(1.6, 0, 3.4, -2.8, 0.5).bar(1.6, 0, 2, 1.8).up(8, 4, 3, '#').spikes(0, 1).letter(2, 6).up(8, 13, 2, 'c').fly('ufo', 1, 8, -8, 8).up(8, 21, 2, 'c').up(8, 13, 3, 'b', { period: 1.8 }).up(8, 4, 3, '#').spikes(2, 1).flag(1);
     b.vault('strike');
     b.up(8, 12, 2, 'c').meteor(8, 10, 26, -8, 1.9).letter(1, 5).up(8, 20, 3, 'b', { period: 1.7 }).up(8, 12, 3, 'b', { period: 1.7, phase: 0.5 }).buzz(-3, 3, 0, 3, 1.6).up(8, 4, 3, '#').spikes(0, 1).letter(1.8, 6).up(8, 12, 9, '#').goal(6);

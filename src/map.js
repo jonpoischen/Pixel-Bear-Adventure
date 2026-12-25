@@ -241,12 +241,11 @@
           g.fillStyle = col;
           for (let k = -r; k <= r; k++) { const w = Math.round(Math.sqrt(Math.max(0, r * r - k * k)) + grow); if (w > grow || k === 0) g.fillRect(x - w, sy + dy + Math.round(k * 0.5) - (grow > 1 ? 1 : 0), w * 2, grow > 1 ? 3 : 2); }
         }
-        if (rec && rec.pot) g.drawImage(S.pot.img, 0, 0, 16, 14, x + r - 1, sy - 13, 16, 14);
         if (rec && rec.letters === 31) { const k = Math.floor(t * 5 + i) % 5; g.drawImage(S.slots[k].img, 11, 0, 11, 11, x - 5, sy - 6, 11, 11); }
         if (boss) this.drawBoss(i, x, sy, open, rec);
       });
       // Rescued, she waves from the far end.
-      if (on(MAP_W - 24) && this.save.get(PBA.LEVEL_ORDER[SPOTS.length - 1])) PBA.drawSprite(g, S.peppermint, PBA.frameAt(S.peppermint, t % 5 < 1.6 ? 'wave' : 'idle', t), MAP_W - 22 - cx, 118, true);
+      if (on(MAP_W - 24) && this.save.data.rescued) PBA.drawSprite(g, S.peppermint, PBA.frameAt(S.peppermint, t % 5 < 1.6 ? 'wave' : 'idle', t), MAP_W - 22 - cx, 118, true);
       const pos = this.walk && this.pos ? this.pos : { x: SPOTS[this.at][0], y: SPOTS[this.at][1] };
       const face = this.walk ? this.walk.face < 0 : false;
       PBA.drawSprite(g, S.bear, PBA.frameAt(S.bear, this.walk ? 'run' : t % 7 > 5.4 ? 'wave' : 'idle', t), pos.x - cx, pos.y + 1, face);
@@ -272,6 +271,8 @@
         PBA.text(g, PBA.clock(rec.time), VW / 2 + 106, 28, { color: PAL.r, outline: PAL.f, align: 'right' });
       } else PBA.text(g, meta.boss ? 'BOSS: ' + meta.boss : PBA.WORLDS[w].name, VW / 2, 28, { color: PAL.C, outline: PAL.f, align: 'center' });
       PBA.text(g, 'ENTER: PLAY', 6, VH - 12, { color: PAL.C, outline: PAL.f });
+      const n = this.save.letters, all = this.save.total;
+      PBA.text(g, 'LETTERS ' + n + '/' + all, VW / 2, VH - 12, { color: n === all ? PAL.Y : PAL.r, outline: PAL.f, align: 'center' });
       PBA.text(g, 'ESC: TITLE', VW - 6, VH - 12, { color: PAL.C, outline: PAL.f, align: 'right' });
     }
   }

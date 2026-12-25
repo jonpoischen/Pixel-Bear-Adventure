@@ -86,7 +86,7 @@
     }
     grab(b) {
       if (this.W.player.ride && this.W.player.ride.crate === b) this.W.player.ride = null;
-      b.held = true; b.loose = false; b.thrown = 0; b.vx = b.vy = 0; b.gun = 0.35; b.inert = false; b.far = 0; b.hard = false; b.idle = 0; this.charging = false; this.charge = 0;
+      b.held = true; b.loose = false; b.tossed = false; b.skid = 0; b.thrown = 0; b.vx = b.vy = 0; b.gun = 0.35; b.inert = false; b.far = 0; b.hard = false; b.idle = 0; this.charging = false; this.charge = 0;
       this.held = b; this.target = null;
       this.W.emit('grab', b);
     }
@@ -98,7 +98,7 @@
     /** Let fly. `c` is the charge, 0 for a tap up to 1 for a very hard throw. */
     fling(c = 0) {
       const b = this.held, p = this.W.player, wood = b.type === 'crate' || b.type === 'gem', big = b.type === 'crusher' || b.type === 'turret';
-      this.held = null; this.charging = false; this.charge = 0; b.held = false; b.loose = true; b.thrown = 1.6; b.dir = p.face; b.hard = c > 0.8;
+      this.held = null; this.charging = false; this.charge = 0; b.held = false; b.loose = true; b.thrown = 1.6; b.dir = p.face; b.hard = c > 0.8; b.tossed = true;
       const [slow, fast] = wood ? [165, 450] : big ? [250, 480] : [340, 620], lift = wood ? -110 : big ? -70 + 150 * c : -70; // the big ones sink
       b.vx = p.face * (slow + (fast - slow) * c) + p.vx * 0.35; b.vy = lift * (1 - 0.35 * c);
       this.push = 0.3;
@@ -187,6 +187,7 @@
       if (hit.x) {
         if (pace > 60) W.emit('bump', { x: b.x + Math.sign(b.vx) * b.w / 2, y: b.y - b.h / 2, vx: b.vx, type: b.type });
         if (b.hard || (b.type === 'crusher' && b.thrown > 0)) this.smash(b);
+        if (b.type === 'crusher' && b.tossed) { this.wreck(b); return; }
         if (light && b.thrown > 0) { this.knock(b, b); return; }
         b.vx *= -0.22;
       }
@@ -196,6 +197,8 @@
         if (light) { if (b.thrown > 0 || !b.def.walks) this.knock(b, b); else this.wake(b); return; }
         // Ice is slippery, but a plate always catches what lands on it.
         const caught = this.plates.some((q) => Math.abs(q.def.x - b.x) < 13 && Math.abs(q.def.y - b.y) < 3);
+        // A thrown crusher skids a little way, then goes to pieces.
+        if (b.type === 'crusher' && b.tossed && !caught && ((b.skid += dt) > (b.hard ? 0.34 : 0.12) || Math.abs(b.vx) < 60)) { this.wreck(b); return; }
         const drag = (caught ? 2600 : L.slippery ? 330 : 640) * dt;
         b.vx = Math.abs(b.vx) < drag ? 0 : b.vx - Math.sign(b.vx) * drag;
         if (b.vx) return;
@@ -206,6 +209,7 @@
       if (light && b.thrown <= 0 && PBA.ENEMIES[b.type].flying) this.wake(b);
       if (b.y - b.h > L.pxH) { if (crate) { b.home(); W.emit('crateBack', b); } else if (b.type === 'crusher') { b.loose = false; b.dead = true; b.deadT = 0; } else this.knock(b, b); }
     }
+    wreck(b) { b.loose = false; b.dead = true; b.deadT = 0; b.wrecked = true; b.vx = b.vy = 0; b.thrown = 0; this.W.emit('wreck', b); }
     bull(o) { o.hit = true; o.t = 0; this.W.emit('bull', o); }
     /** A cracked wall gives way to a hard throw. */
     smash(b) {
@@ -220,7 +224,8 @@
     slug(b) {
       const W = this.W, B = W.boss, c = W.chaser;
       if (B && !B.dead && !B.hidden && B.mode !== 'intro' && overlap(b, B)) {
-        if (b.hard && B.safe <= 0) { B.hit(W); this.shatter(b); } else { b.vx *= -0.4; b.vy = -120; b.thrown = 0; W.emit('clang', { x: b.x, y: b.y - 8 }); }
+        // Any thrown box hurts the king, and only a box does.
+        if (B.safe <= 0 && (B.type === 'king' ? b.type === 'crate' : b.hard)) { B.hit(W); this.shatter(b); } else { b.vx *= -0.4; b.vy = -120; b.thrown = 0; W.emit('clang', { x: b.x, y: b.y - 8 }); }
         return true;
       }
       if (c && c.on && !c.over && Math.hypot(b.x - c.x, b.y - 8 - (c.y - W.level.chaser.r)) < W.level.chaser.r + 8) { c.stun = b.hard ? 2.4 : 1.4; W.emit('bonk', b); this.shatter(b); return true; }
@@ -300,7 +305,8 @@
         if (s.mine) {
           for (const o of this.targets) if (!o.hit && Math.abs(o.x - s.x) < 11 && Math.abs(o.y - s.y) < 11) { this.bull(o); s.life = 0; }
           const B = W.boss;
-          if (B && !B.dead && !B.hidden && B.mode !== 'intro' && B.safe <= 0 && overlap(box, B)) { s.life = 0; W.emit('splat', s); B.chip = (B.chip || 0) + 1; if (B.chip >= 3) { B.chip = 0; B.hit(W); } else W.emit('clang', { x: s.x, y: s.y }); }
+          if (B && !B.dead && !B.hidden && B.mode !== 'intro' && B.safe <= 0 && overlap(box, B)) { s.life = 0; W.emit('splat', s); B.chip = B.type === 'king' ? 0 : (B.chip || 0) + 1; // the king only minds boxes
+            if (B.chip >= 3) { B.chip = 0; B.hit(W); } else W.emit('clang', { x: s.x, y: s.y }); }
           if (s.life > 0) for (const e of W.enemies) if (!e.dead && !e.off && !e.held && !e.friendly && !e.inert && overlap(box, e)) { s.life = 0; W.emit('splat', s); this.knock(e, s); break; }
           continue;
         }

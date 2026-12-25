@@ -9,7 +9,7 @@
   const BOSSES = {
     /* World 1: hops at you. Hurt it and it hops harder and shakes the ground. */
     king: {
-      name: 'KING GRIN', w: 38, h: 28, hp: 6, start: 'wait',
+      name: 'KING GRIN', w: 38, h: 28, hp: 4, start: 'wait',
       update(b, dt, W, p, rage) {
         b.open = true;
         if (b.mode === 'wait') {

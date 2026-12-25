@@ -8,7 +8,7 @@
     b.start(11, 17).sign(8, 'spiky').run(15, 17).e('hedgehog', 6).e('hedgehog', 11).spikes(8, 1);
     b.pz('foe');
     b.run(5, 14).spikes(4, 1).run(5, 11).spikes(4, 1).letter(2, 4.4).gap(6).run(3, 12).spikes(2, 1).gap(6);
-    b.run(12, 17).e('hedgehog', 5).spikes(1, 1).sign(8, 'fork').flag(3.5);
+    b.run(12, 17).e('hedgehog', 5).spikes(1, 1).flag(3.5);
     b.fork((t) => {
       t.run(6, 17).e('hedgehog', 3).gap(5).run(3, 15).spikes(2, 1).gap(6).run(3, 14).spikes(0, 1).gap(5).run(8, 16).e('hedgehog', 3).e('hedgehog', 6).letter(4.5, 4.4).trench(6, 2).bar(3, 1.4, 2, 2);
     }, (t) => {
@@ -28,9 +28,9 @@
     b.tower();
     b.e('hedgehog', 12).up(3, 5, 5).bat(6, 6).up(3, 11, 4).up(3, 17, 4).e('hedgehog', 2).up(3, 12, 2, 'c').up(3, 6, 4, '#').spikes(3, 1).letter(1).bat(4, 6).up(3, 2, 3).up(3, 8, 2, 'c').up(3, 13, 4).spikes(0, 1).up(3, 19, 4).flag(2);
     b.vault('target');
-    b.up(3, 13, 4, '#').spikes(0, 1).up(3, 8, 2, 'c').bat(3, 6).up(3, 3, 3, '#').up(5, 8, 3).up(3, 13, 3).bat(4, 5).up(2, 18, 3).spring(1.4).up(7, 12, 3).letter(1.5).bat(-2, 5).bat(5, 5).up(3, 6, 4, '#').spikes(0, 1).spikes(3, 1).up(3, 12, 3).flag(1.5);
-    b.up(3, 17, 2, 'c').up(3, 21, 3).up(3, 15, 3, '#').spikes(0, 1).up(3, 9, 3, 'b', { period: 2.6 }).bat(-3, 5).up(3, 14, 3, 'b', { period: 2.6, phase: 0.5 }).up(3, 19, 4).e('hedgehog', 2).letter(3, 4.4).up(3, 13, 2, 'c').up(3, 8, 2, 'c').up(3, 3, 3).flag(1.5);
-    b.vault('snapshot', { sign: true });
+    b.up(3, 13, 4, '#').spikes(0, 1).up(3, 8, 2, 'c').bat(3, 6).up(3, 3, 3, '#').up(5, 8, 3).up(3, 13, 3).bat(4, 5).up(2, 18, 3).spring(1.4).up(7, 12, 3).letter(1.5).bat(-2, 5).bat(5, 5).up(3, 6, 4, '#').spikes(0, 1).spikes(3, 1).up(3, 12, 3);
+    b.up(3, 17, 2, 'c').up(3, 21, 3).flag(1.5).up(3, 15, 3, '#').spikes(0, 1).up(3, 9, 3, 'b', { period: 2.6 }).bat(-3, 5).up(3, 14, 3, 'b', { period: 2.6, phase: 0.5 }).up(3, 19, 4).e('hedgehog', 2).letter(3, 4.4).up(3, 13, 2, 'c').up(3, 8, 2, 'c').up(3, 3, 3).flag(1.5);
+    b.vault('snapshot');
     b.up(2, 9, 4, '.').sw(2, 5, 5, 2.8).up(3, 16, 4, '#').spikes(3, 1).bat(1, 6).up(3, 21, 3).up(3, 16, 2, 'c').up(3, 10, 4).e('hedgehog', 2).letter(0.6, 4.2).up(3, 5, 3).bat(4, 6).up(3, 10, 2, 'c').up(3, 14, 3).up(3, 6, 6, '#').goal(2).letter(5, 3);
   });
 
@@ -44,7 +44,7 @@
     b.fill(2, 65, 26, 21, 4).block(2, 86, 26, 4); b.at(2, 71, 20).block(2, 71, 20, 2).spikes(4, 3).spikes(12, 3).jelly(9, 3, 2, 2).jelly(17, 3, 2, 2.2).via(22.6, 0).letter(1.6, 1.4).via(23.4, 0.6, 1.6).via(23.4, -2, 1.6);
     b.at(8, 79, 20).block(8, 79, 20, 2).crush(14, 5.8, 5.7, 2.4).crush(8, 5.8, 5.7, 2.4, 0.5).spikes(10, 2).flag(18).via(10, 2.4).letter(3, 4.4).via(-3, 0, 2);
     b.bottom(7 + 0).jelly(8, 2.6, 1.2, 2).jelly(14, 2.6, 1.2, 2.4).jelly(20, 2.6, 1.2, 2).letter(17, 1.4).goal(23.5);
-    b.wedge(35, 'strike', { from: 'R' }).wedge(20, 'chain', { from: 'L', sign: true });
+    b.wedge(35, 'strike', { from: 'R' }).wedge(20, 'chain', { from: 'L' });
   });
 
   /* 3-4. The biggest pumpkin of the harvest has got loose. */
@@ -62,7 +62,7 @@
   });
 
   /* 3-5. Windmill sails, and the wind that turns them. */
-  registerLevel('windmill-rise', { name: 'WINDMILL RISE', biome: 'dusk', w: 28, h: 'tall' }, (b) => {
+  registerLevel('windmill-rise', { name: 'WINDMILL RISE', biome: 'dusk', w: 28, h: 'tall', sky: 'storm' }, (b) => {
     b.tower();
     b.up(3, 6, 4).up(3, 12, 4, '#').spikes(3, 1).up(4, 17, 4, '.').orb(2, 0, 4, 4.6).orb(2, 0, 4, 4.6, 0.5).bar(2, 0, 2, -2.4).up(5, 9, 4).letter(1).up(3, 3, 3);
     b.wind(5, -1, 4, 13, 0, -160).wallspikes(4, 6, 2).up(12, 13, 5, '#').spikes(4, 1).e('hedgehog', 2).up(3, 20, 4).flag(2);
@@ -97,7 +97,7 @@
   });
 
   /* 3-7. Nothing you stand on stays. */
-  registerLevel('tumbledown-trail', { name: 'TUMBLEDOWN TRAIL', biome: 'dusk' }, (b) => {
+  registerLevel('tumbledown-trail', { name: 'TUMBLEDOWN TRAIL', biome: 'dusk', sky: 'rain' }, (b) => {
     b.start(11, 17).gap(22).cr(1, 0, 5, 4.2, 0.5).buzz(11, 5, 3, 0.4, 2.4);
     b.run(6, 14).spikes(3, 1).letter(1.6, 4.4);
     b.pz('stone');
@@ -119,14 +119,14 @@
   /* 3-8. Barrels that will not hold still. */
   registerLevel('cannon-canyon', { name: 'CANNON CANYON', biome: 'dusk', h: 34 }, (b) => {
     b.start(11, 17);
-    b.pz('mirror', { sign: true });
-    b.gap(30).barrel(2.5, 1.6, 45, 5, { aims: [45, 90, 135, 90], beat: 0.4 }).barrel(8, 7, 0, 6, { aims: [0, 45, 90, 45], beat: 0.4 }).bar(12.4, 7, 2, 1.6).barrel(17, 7, -45, 6, { aims: [-45, -90, -135, -90], beat: 0.4 }).barrel(23, 1, 45, 5, { aims: [45, 0, -45, 0], beat: 0.4 }).letter(20, 4);
+    b.pz('mirror');
+    b.gap(30).barrel(2.5, 1.6, 45, 5, { aims: [45, 90, 135, 90], beat: 0.4 }).barrel(8, 7, 0, 6, { aims: [0, 45, 90, 45], beat: 0.4 }).barrel(17, 7, -45, 6, { aims: [-45, -90, -135, -90], beat: 0.4 }).barrel(23, 1, 45, 5, { aims: [45, 0, -45, 0], beat: 0.4 }).letter(20, 4);
     b.run(7, 15).e('hedgehog', 4).flag(1.6);
     b.pz('herd');
-    b.gap(34).barrel(2, 2, 90, 7, { ax: 6, period: 2.8 }).barrel(8, 11, 0, 7, { ay: -2, period: 2 }).buzz(12, 11, 0, 2.6, 1.8).barrel(17.5, 11, -90, 9, { aims: [-90, 0, 90, 180], beat: 0.35 }).crush(17.5, 7.2, 0.1, 2).letter(17.5, 5).barrel(17.5, -0.6, 45, 5, { ax: 3, period: 2.4 }).barrel(26, 4.4, 0, 6, { ay: 6, period: 2.6 }).via(26, 4, 1);
+    b.gap(34).barrel(2, 2, 90, 7, { ax: 6, period: 2.8 }).barrel(8, 11, 0, 7, { ay: -2, period: 2 }).buzz(12, 11, 0, 2.6, 1.8).barrel(17.5, 11, -90, 9, { aims: [-90, 0, 90, 180], beat: 0.35 }).crush(17.5, 7.2, 0.1, 2).letter(17.5, 5).barrel(17.5, -0.6, 45, 5, { ax: 3, period: 2.4 }).barrel(26, 4.4, 0, 9, { ay: 4, period: 2.6 }).via(26, 4, 1);
     b.run(6, 14).spikes(4, 1).gap(5).run(8, 16).flag(2).e('hedgehog', 6);
     b.pz('loft');
-    b.gap(44).barrel(2, 3, 45, 4, { auto: true }).barrel(6.4, 7.4, -45, 7, { auto: true }).barrel(13, 0.8, 90, 7, { auto: true }).letter(13, 5).barrel(13, 9.8, 0, 6, { aims: [180, 90, 0, -90], beat: 0.35 }).buzz(17, 9.8, 0.4, 1.8, 1.6).barrel(22, 9.8, 0, 6, { ay: 7, period: 2.6 }).bar(27, 5, 4, 1.8).barrel(31.6, 5, 45, 6, { aims: [45, -45], beat: 0.6 }).barrel(37, 10.4, -45, 5, { auto: true }).letter(34.4, 7.8);
+    b.gap(44).barrel(2, 3, 45, 4, { auto: true }).barrel(6.4, 7.4, -45, 7, { auto: true }).barrel(13, 0.8, 90, 7, { auto: true }).letter(13, 5).barrel(13, 9.8, 0, 6, { aims: [180, 90, 0, -90], beat: 0.35 }).buzz(17, 9.8, 0.4, 1.8, 1.6).barrel(22, 9.8, 0, 6, { ay: 7, period: 2.6 }).barrel(31.6, 5, 45, 6, { aims: [45, -45], beat: 0.6 }).barrel(37, 10.4, -45, 9, { auto: true }).letter(34.4, 7.8);
     b.run(6, 15).spikes(2, 1).spikes(5, 1).gap(6).run(5, 13).letter(2.5, 4.6).gap(6);
     b.home(17);
   });

@@ -24,20 +24,20 @@
     }
     /** Runs of one liquid tile as rectangles that share a surface and a bed. */
     pools(tile) {
-      const L = this.L, out = [], surf = new Map(), id = (x, y) => y * L.w + x;
+      const L = this.L, full = tile === PBA.TILES.WATER ? (x, y) => L.water(x, y) : (x, y) => L.get(x, y) === tile, out = [], surf = new Map(), id = (x, y) => y * L.w + x;
       // Every tile knows how high its own body of water reaches, so depth shading runs unbroken under ledges.
       for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
-        if (L.get(x, y) !== tile || surf.has(id(x, y))) continue;
+        if (!full(x, y) || surf.has(id(x, y))) continue;
         const todo = [[x, y]]; surf.set(id(x, y), y);
         while (todo.length) {
           const [a, b] = todo.pop();
-          for (const [c, d] of [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]]) if (c >= 0 && d >= 0 && c < L.w && d < L.h && L.get(c, d) === tile && !surf.has(id(c, d))) { surf.set(id(c, d), y); todo.push([c, d]); }
+          for (const [c, d] of [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]]) if (c >= 0 && d >= 0 && c < L.w && d < L.h && full(c, d) && !surf.has(id(c, d))) { surf.set(id(c, d), y); todo.push([c, d]); }
         }
       }
       for (let x = 0; x < L.w; x++) for (let y = 0; y < L.h; y++) {
-        if (L.get(x, y) !== tile || L.get(x, y - 1) === tile) continue;
+        if (!full(x, y) || full(x, y - 1)) continue;
         let h = 1;
-        while (L.get(x, y + h) === tile) h++;
+        while (full(x, y + h)) h++;
         const prev = out.find((r) => r.x + r.w === x && r.y === y && r.h === h);
         if (prev) prev.w++; else out.push({ x, y, w: 1, h, deep: y - surf.get(id(x, y)), top: !L.solid(x, y - 1) });
       }

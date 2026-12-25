@@ -237,22 +237,6 @@
   const bee = (wing, dy) => new Grid(20, 20).put(WINGS[wing], 2, 3 + dy).put(BEE_BODY, 2, 8 + dy);
 
   /* ------------------------------- Pickups -------------------------------- */
-  const POT = [
-    '...ffffffffff...',
-    '..fHHYYYYYYOOf..',
-    '..fYYYYYYYYOOf..',
-    '...ffYfYYfYff...',
-    '...fDYDYYDYDf...',
-    '..fGGYGYYGGGDf..',
-    '.fGHGGGYYGGGGDf.',
-    '.fGHGGGGYGGGGDf.',
-    '.fGHGGGGGGGGDDf.',
-    '.fGGGGGGGGGGDDf.',
-    '.fGGGGGGGGGDDDf.',
-    '..fGGGGGGGDDDf..',
-    '...fDDDDDDDDf...',
-    '....ffffffff....',
-  ];
   const HEART = [
     '..fff...fff..', '.fRRRf.fRRRf.', 'fRPPRRfRRRRQf', 'fRPRRRRRRRRQf', 'fRRRRRRRRRRQf', 'fRRRRRRRRRQQf', '.fRRRRRRRQQf.', '..fRRRRRQQf..', '...fRRRQQf...', '....fRQQf....', '.....fQf.....', '......f......',
   ];
@@ -373,14 +357,11 @@
     'pppppppppppppppp', 'ppprrpphpppvvvpp', 'ppprrpppppphhhpp', 'ppphhprrrpphhhpp', 'vppppprrrppppppv', 'hppppprrrpppppph', 'ppphpphhhppphppp', 'pppppppppppppppp',
     'pprrrpppvvpppppp', 'pprrrppphhpprrpp', 'pprrrppppppprrpp', 'pphhhpphpppphhpp', 'pppppppppppppppp', 'pvvpppprrpppvvvp', 'phhpppprrppphhhp', 'pppphpphhppppppp',
   ];
-  const CAVE = ['xxxxxxxyxxxxxxxy', 'xxxxxxxyxxxxxxxy', 'xzxxxxxyxxxxxzxy', 'yyyyyyyyyyyyyyyy', 'xxxyxxxxxxxyxxxx', 'xxxyxxzxxxxyxxxx', 'xxxyxxxxxxxyxxxx', 'yyyyyyyyyyyyyyyy'];
   const DEEP = { p: '#dc9430', r: '#f0dcae', h: '#ab6733', v: '#874429' }; // lower strata, calmer contrast
-  const CAVE_PAL = { x: '#5f5140', y: '#4b3f33', z: '#6f5f4a' };
   const rgb = (hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
   const RGB = {};
   for (const k in PAL) RGB[k] = rgb(PAL[k]);
   for (const k in DEEP) RGB['deep' + k] = rgb(DEEP[k]);
-  for (const k in CAVE_PAL) RGB['cave' + k] = rgb(CAVE_PAL[k]);
 
   /** Bakes the whole map into wide strips. Each solid pixel asks how far it is
    *  from open air and takes that depth from the original grass profile. */
@@ -404,13 +385,6 @@
       const put = (x, y, col) => { const i = (y * w + x) * 4; d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255; };
       for (let ty = 0; ty < level.h; ty++) for (let lx = 0; lx < w; lx += T) {
         const tx = (cx + lx) / T, t = level.get(tx, ty);
-        if (t === S.CAVE) {
-          for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-            // The rock face darkens under the ceiling for a little depth.
-            const shade = level.solid(tx, ty - 1) && y < 5 ? 'y' : CAVE[y & 7][x];
-            put(lx + x, ty * T + y, RGB['cave' + shade]);
-          }
-        }
         if (t === S.SAND) { // quicksand: rippled, darker than the ground
           for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const v = Math.sin((cx + lx + x) * 0.2 + Math.sin((ty * T + y) * 0.5) * 2) + ((x + y) & 1) * 0.3; put(lx + x, ty * T + y, v > 0.9 ? RGB.p : v < -0.6 ? RGB.v : RGB.h); }
         }
@@ -449,6 +423,7 @@
           if (level.loneSpike && level.loneSpike(tx, ty)) { // nothing to grow from: they sit on an iron bar
             const l = level.loneSpike(tx - 1, ty) ? 0 : 1, r = level.loneSpike(tx + 1, ty) ? 0 : 1, y = (ty + 1) * T - 1, bar = (a, b, c, d, col) => { g.fillStyle = col; g.fillRect(lx + a, y + b, c, d); };
             bar(0, 0, T, 5, '#0b0704'); bar(l, 1, T - l - r, 3, '#6b6880'); bar(l, 1, T - l - r, 1, '#a5a2b8'); bar(7, 2, 2, 1, '#0b0704');
+            for (const x of [l && 1, r && T - 4]) if (x) for (let up = 0, row = ty; row >= 0 && !level.solid(tx, row) && level.get(tx, row) !== S.PLANK; row--) for (let k = 0; k < 4; k++, up += 4) bar(x + (k & 1), -up - 3, k & 1 ? 1 : 3, 4, k & 1 ? '#6b6880' : '#3b3850'); // hung on chains from above
           }
         }
         if (level.get(tx, ty) !== S.PLANK) continue;
@@ -509,18 +484,6 @@
     }
     return out;
   }
-  /** The false wall over a secret: the same terrain baked as if the cave were
-   *  solid, so it blends in perfectly, plus a few telltale cracks. The margin
-   *  covers the grass that lines the inside of the cave. */
-  function bakeCurtain(level, s, planks) {
-    const M = 8, S = PBA.TILES, [c, g] = canvas(s.w + M, s.h + M * 2);
-    const filled = { biome: level.biome, w: level.w, h: level.h, pxW: level.pxW, pxH: level.pxH, get: (x, y) => { const t = level.get(x, y); return t === S.CAVE ? S.SOLID : t; } };
-    filled.solid = (x, y) => filled.get(x, y) === S.SOLID;
-    filled.spikeDir = (x, y) => level.spikeDir(x, y);
-    for (const k of bakeTerrain(filled, planks, s.x, s.x + s.w + M)) g.drawImage(k.img, k.x - s.x, M - s.y);
-    grid(['..2....', '..22...', '...2.2.', '..222..', '.2..2..', '....22.', '.....2.']).paint(g, 9, M + s.h - 22);
-    return { img: c, y: s.y - M };
-  }
 
   PBA.buildSprites = function () {
     const S = {};
@@ -536,7 +499,6 @@
     S.mushroom = sheet([mushroom(SHOE.c, 0), mushroom(SHOE.a, -1, 1), mushroom(SHOE.b, -1), mushroom(SHOE.a, 0, -1), flatMushroom],
       { ax: 10, ay: 22, anims: { walk: { frames: [0, 1, 2, 3], fps: 8 }, squashed: { frames: [4], fps: 1 } } });
     S.bee = sheet([bee(0, 0), bee(1, 0), bee(0, 1), bee(1, 1)], { ax: 10, ay: 17, anims: { walk: { frames: [0, 1, 0, 1, 2, 3, 2, 3], fps: 22 }, squashed: { frames: [1], fps: 1 } } });
-    S.pot = sheet([grid(POT)]);
     S.heart = sheet([grid(HEART)], { ax: 0, ay: 0 });
     S.heartEmpty = sheet([grid(HEART)], { ax: 0, ay: 0 }, HEART_EMPTY);
     S.flag = sheet([0, 1, 2, 3].map(flag), { ax: 1, ay: 7, anims: { idle: { frames: [0, 1, 2, 3], fps: 7 } } });
@@ -573,5 +535,5 @@
     Object.assign(S, PBA.buildCreatures(), PBA.buildMonsters(), PBA.buildProps());
     return S;
   };
-  Object.assign(PBA, { makeCanvas: canvas, hash, Grid, grid, sheet, bakeTerrain, bakeBack, bakeCurtain, hexToRgb: rgb });
+  Object.assign(PBA, { makeCanvas: canvas, hash, Grid, grid, sheet, bakeTerrain, bakeBack, hexToRgb: rgb });
 })(window);

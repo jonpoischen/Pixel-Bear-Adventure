@@ -11,30 +11,36 @@
   PBA.clock = clock;
   const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 
-  const SWAY = new Set(['flower', 'tulip', 'tuft', 'hibiscus', 'duskflower', 'tuftdusk', 'snowtuft', 'seaweed', 'fern', 'gravetuft', 'sandtuft', 'spaceflower']);
+  // How far the top of each plant leans in the wind, in pixels. Trees with a
+  // trunk of their own move only their crown.
+  const SWAY = { flower: 1, tulip: 1, tuft: 1, hibiscus: 1, duskflower: 1, tuftdusk: 1, snowtuft: 1, seaweed: 1.6, fern: 1.3, gravetuft: 1, sandtuft: 1, spaceflower: 1.2, coral: 0.8,
+    palm: 3, pine: 2, bigpine: 2.6, deadtree: 1.6, bush: 1, orangebush: 1, snowbush: 0.8, drybush: 1.2, cactus: 0.8, smallcactus: 0.7, antenna: 0.8 };
 
   const DIM = new Set(['mossy', 'tidecave', 'crystal', 'icecave', 'aurora', 'pyramid', 'grave', 'castle', 'space', 'station']);
   class Camera {
     constructor(level) { this.level = level; this.x = this.y = this.look = 0; this.shake = 0;
       // On the way down the view looks further below the bear.
-      this.feet = level.tall && level.goal && level.goal.y > level.spawn.y + VH ? 92 : FEET_Y;
+      this.feet = level.tall && level.goal && level.goal.y > level.spawn.y + VH ? 104 : FEET_Y; this.at = this.feet;
       // Peppermint's arenas are framed so that she never leaves the picture.
-      if (level.peppermint) { this.feet = 186; this.stay = level.spawn.y - this.feet; }
+      if (level.peppermint) { this.feet = this.at = 186; this.stay = level.spawn.y - this.feet; }
     }
     clampX(x) { return Math.max(0, Math.min(this.level.pxW - VW, x)); }
     clampY(y) { return Math.max(0, Math.min(this.level.pxH - VH, y)); }
     snap(p) {
       this.look = p.face * 30; this.floor = p.y;
-      this.x = this.clampX(p.x + this.look - VW / 2); this.y = this.clampY(p.y - this.feet); this.still = false;
+      this.x = this.clampX(p.x + this.look - VW / 2); this.at = this.feet; this.y = this.clampY(p.y - this.feet); this.still = false;
     }
     update(p, dt) {
       this.look += (p.face * (Math.abs(p.vx) > 20 ? 46 : 30) - this.look) * ease(2.6, dt);
       this.x = this.clampX(this.x + (p.x + this.look - VW / 2 - this.x) * ease(9, dt));
       // Vertical follow waits for a landing, so ordinary hops do not bob the view.
-      if (p.grounded || p.y > this.floor) this.floor = p.y;
-      else if (p.y < this.floor - 66) this.floor = p.y + 66;
+      // Swimming, it stays with him and shows as much above as below.
+      const slack = this.feet < FEET_Y ? 40 : 66;
+      if (this.stay === undefined) this.at += ((p.wet ? 122 : this.feet) - this.at) * ease(2.5, dt);
+      if (p.grounded || p.wet || p.y > this.floor) this.floor = p.y;
+      else if (p.y < this.floor - slack) this.floor = p.y + slack;
       if (this.still && this.stay !== undefined) this.y += (this.stay - this.y) * ease(5, dt);
-      else this.y = this.clampY(this.y + (this.floor - this.feet - this.y) * ease(p.y > this.floor - 1 && p.vy > 150 ? 11 : 5, dt));
+      else this.y = this.clampY(this.y + (this.floor - this.at - this.y) * ease(p.y > this.floor - 1 && p.vy > 150 ? 11 : 5, dt));
       if (this.stay !== undefined) this.y = Math.max(this.stay - 100, Math.min(this.stay, this.y));
       this.shake = Math.max(0, this.shake - dt);
     }
@@ -68,7 +74,9 @@
       this.biome = PBA.BIOMES[this.level.biome];
       this.bg = PBA.buildBackground(this.level.biome);
       this.terrain = PBA.bakeTerrain(this.level, S.planks);
-      this.curtains = this.level.secrets.map((s) => Object.assign({ s, alpha: 1 }, PBA.bakeCurtain(this.level, s, S.planks)));
+      // She only goes free once every letter in the game has been found.
+      if (this.level.finale) this.level.peppermint.fate = this.save.letters >= this.save.total ? 'free' : 'ufo';
+      this.ambience = new PBA.Ambience(this.level, this.biome);
       this.world = new PBA.World(this.level, (n, d) => this.onEvent(n, d));
       this.camera = new Camera(this.level);
       const order = { bigtree: 0, bigorange: 0, bigpine: 0, palm: 0, tree: 1, orange: 1, pine: 1, fence: 2, bush: 3, orangebush: 3, snowbush: 3, fern: 3 };
@@ -164,6 +172,7 @@
     }
     toTitle() {
       this.state = 'title';
+      this.sound.setRain(0);
       this.menus.title.index = 0;
       this.particles.clear();
       this.sound.setDuck(0.8);
@@ -172,6 +181,7 @@
     escape() { this.loadLevel('the-escape'); this.play(); }
     toMap(i, fresh) {
       this.state = 'map';
+      this.sound.setRain(0);
       this.map.enter(i, fresh);
       this.input.clear();
       this.sound.setDuck(1);
@@ -181,9 +191,10 @@
       this.world.reset();
       this.particles.clear();
       this.camera.snap(this.world.player);
-      this.curtains.forEach((c) => (c.alpha = 1));
       this.fx.freeze = 0;
       this.introT = 0;
+      this.ambience.reset();
+      this.sound.setRain({ rain: 0.6, storm: 1 }[this.level.sky] || 0);
       this.state = 'play';
       this.input.clear();
       this.sound.setDuck(1);
@@ -193,9 +204,10 @@
       this.state = 'paused';
       this.menus.paused.index = 0;
       this.input.clear();
+      this.sound.setRain(0);
       this.sound.setDuck(0.35);
     }
-    resume() { this.state = 'play'; this.input.clear(); this.sound.setDuck(1); }
+    resume() { this.state = 'play'; this.sound.setRain({ rain: 0.6, storm: 1 }[this.level.sky] || 0); this.input.clear(); this.sound.setDuck(1); }
     autoPause() { if (this.state === 'play' && !this.fade && !this.world.finished) this.pause(); }
 
     /** Fade out, run `then` while the screen is dark, fade back in. */
@@ -230,6 +242,7 @@
           else if (go === 'title') this.fadeTo(() => this.toTitle());
         } else if (input.queue.includes('restart') && (this.state === 'paused' || this.state === 'complete')) this.fadeTo(() => this.play());
         else if (this.state === 'fall') { if (this.t - this.fallT > 6 || ((esc || input.queue.includes('enter') || input.queue.includes('space')) && this.t - this.fallT > 0.6)) this.fadeTo(() => this.toMap(this.save.data.at)); }
+        else if (this.state === 'ending') { this.ending.t += dt; if (this.ending.t > 2 && (esc || input.queue.includes('enter') || input.queue.includes('space') || input.pointer.clicked)) this.fadeTo(() => this.toMap(this.map.at)); }
         else if (this.menus[this.state]) this.menus[this.state].handle(input, this.sound);
       }
       input.queue.length = 0;
@@ -243,7 +256,7 @@
       fx.t += dt;
       fx.heartPop = Math.max(0, fx.heartPop - dt);
       fx.letterPop = Math.max(0, fx.letterPop - dt);
-      if (this.state === 'title' || this.state === 'controls' || this.state === 'complete') {
+      if (this.state === 'title' || this.state === 'controls' || this.state === 'complete' || this.state === 'ending') {
         this.particles.update(dt);
         return;
       }
@@ -260,15 +273,12 @@
         this.camera.shake = Math.max(0, this.camera.shake - dt);
         if (p.stateT > (p.deathKind === 'pit' ? 0.12 : 0.5) && !this.fade) this.fadeTo(() => { w.respawn(); this.camera.snap(p); });
       }
-      for (const c of this.curtains) {
-        const s = c.s, inside = p.x > s.x && p.x < s.x + s.w && p.y > s.y && p.y <= s.y + s.h;
-        c.alpha = Math.max(0, Math.min(1, c.alpha + (inside ? -5 : 3) * dt));
-      }
       if (p.state === 'win') {
-        if (p.stateT > 0.3 && p.stateT < 2.8 && Math.random() < dt * 34) this.particles.petal(p.x + (Math.random() - 0.5) * 120, p.y - 20 - Math.random() * 40);
-        if (this.level.extra) { if (p.stateT > 1.3 && !this.fade) this.fadeTo(() => { this.state = 'fall'; this.fallT = this.t; this.particles.clear(); }); } else if (p.stateT > 3.6 && !this.fade) this.fadeTo(() => { this.state = 'complete'; this.particles.clear(); this.menus.complete.index = 0; });
+        if (!(w.pep && w.pep.fate === 'ufo') && p.stateT > 0.3 && p.stateT < 2.8 && Math.random() < dt * 34) this.particles.petal(p.x + (Math.random() - 0.5) * 120, p.y - 20 - Math.random() * 40);
+        if (this.level.extra) { if (p.stateT > 1.3 && !this.fade) this.fadeTo(() => { this.state = 'fall'; this.fallT = this.t; this.particles.clear(); }); } else if (p.stateT > (this.level.finale && !this.happy ? 2 : 3.6) && !this.fade) this.fadeTo(() => { this.sound.setRain(0); if (this.level.finale) { this.toEnding(); return; } this.state = 'complete'; this.particles.clear(); this.menus.complete.index = 0; });
       }
       this.weather(dt);
+      this.ambience.update(dt, this);
       if (p.wet && Math.random() < dt * 5) this.particles.bubble(p.x, p.y - 10);
       if (w.boss && w.boss.dead && w.boss.deadT < 1.5 && Math.random() < dt * 22) this.particles.burst(w.boss.x + (Math.random() - 0.5) * 34, w.boss.y - Math.random() * 30, 7, 80, [PAL.r, PAL.Y, PAL.O]);
       this.particles.update(dt);
@@ -287,11 +297,20 @@
       else if (kind === 'dust') at(1.5, (x, y) => P.mote(x, y + Math.random() * VH));
     }
 
+    get happy() { return this.level.peppermint && this.level.peppermint.fate === 'free'; }
+    toEnding() {
+      this.state = 'ending';
+      this.ending = new PBA.Ending(this.happy, this.save.letters, this.save.total, this.world);
+      this.particles.clear();
+      this.sound.setDuck(1);
+      this.sound.startMusic(this.happy ? 'map' : 'dusk');
+    }
     /** Store the result as soon as the level is won. */
     recordWin() {
       const w = this.world;
       if (this.level.extra) { this.save.data.escaped = true; this.save.write(); return; }
-      this.fresh = this.save.record(this.level.id, { letters: w.collected, pot: w.secretFound, time: w.time, falls: w.deaths });
+      this.fresh = this.save.record(this.level.id, { letters: w.collected, time: w.time, falls: w.deaths });
+      if (this.level.finale && this.happy) { this.save.data.rescued = true; this.save.write(); }
     }
 
     onEvent(name, d) {
@@ -316,6 +335,7 @@
         case 'splinter': S.play('crumble'); P.burst(d.x, d.y - 8, 18, 140, [PAL.D, PAL.E, PAL.O]); break;
         case 'plug': S.play('plug'); this.fx.freeze = 0.04; P.burst(d.x, d.y, 18, 100, ['#c79af0', PAL.W, PAL.Y], 0); P.sparkle(d.x, d.y - 6, 8); break;
         case 'gang': S.play('plug'); P.text(d.x, d.y - 24, 'STRIKE!'); break;
+        case 'wreck': { const s = this.sprites.crusher; S.play('smash'); this.fx.freeze = 0.04; this.camera.shake = Math.max(this.camera.shake, 0.26); P.pieces(s, PBA.frameAt(s, 'walk', 0), d.x, d.y); P.dust(d.x, d.y, 8, 50); break; }
         case 'door': S.play('door'); P.dust(d.x, d.y, 4, 20); break;
         case 'zap': S.play('zap'); this.camera.shake = 0.12; P.burst(d.x, d.y - 8, 8, 70, ['#c79af0', PAL.r, PAL.N], 0); break;
         case 'freed': S.play('shatter'); S.play('alarm'); this.camera.shake = 0.5; P.burst(d.x, d.y - 8, 44, 190, [PAL.W, PAL.r, PAL.N, '#c79af0']); break;
@@ -345,7 +365,6 @@
         case 'crack': S.play('crack'); this.camera.shake = 0.3; P.burst(d.x, d.y - 16, 10, 70, [PAL.r, PAL.x]); break;
         case 'shatter': S.play('shatter'); this.camera.shake = 0.4; this.fx.freeze = 0.08; P.burst(d.x, d.y - 16, 40, 190, [PAL.r, PAL.x, PAL.W, PAL.X]); P.sparkle(d.x, d.y - 16, 16); break;
         case 'ufo': S.play('ufo'); break;
-        case 'pot': S.play('pot'); P.sparkle(d.x, d.y - 8, 14); P.burst(d.x, d.y - 8, 18, 110, [PAL.Y, PAL.H, PAL.O]); P.text(d.x, d.y - 26, 'SECRET FOUND!'); break;
         case 'hurt': S.play('hurt'); this.camera.shake = 0.28; this.fx.heartPop = 0.4; this.fx.freeze = 0.06; P.burst(d.x, d.y, 8, 80, [PAL.r, PAL.P, PAL.R]); break;
         case 'die': S.play('die'); this.camera.shake = 0.3; this.fx.heartPop = 0.4; break;
         case 'checkpoint': S.play('checkpoint'); this.fx.heartPop = 0.3; P.sparkle(d.x + 6, d.y - 30, 10); P.text(d.x, d.y - 52, 'CHECKPOINT!'); break;
@@ -361,7 +380,7 @@
         case 'quake': S.play('quake'); this.camera.shake = d.big ? 0.3 : 0.14; P.dust(d.x - 14, d.y, 5, 24, -1); P.dust(d.x + 14, d.y, 5, 24, 1); break;
         case 'bossHit': S.play('bossHit'); this.fx.freeze = 0.09; this.camera.shake = 0.2; P.burst(d.x, d.y - d.h, 16, 130, [PAL.r, PAL.Y, PAL.H]); break;
         case 'bossDie': S.play('bossDie'); S.setDuck(0.15); this.fx.freeze = 0.16; this.camera.shake = 0.5; P.burst(d.x, d.y - d.h / 2, 26, 160, [PAL.r, PAL.Y, PAL.O]); break;
-        case 'goal': this.recordWin(); S.play('win'); S.setDuck(0.25); P.sparkle(d.x, d.y - 16, 12); break;
+        case 'goal': this.recordWin(); S.play(this.level.finale && !this.happy ? 'sad' : 'win'); S.setDuck(0.25); P.sparkle(d.x, d.y - 16, 12); break;
       }
     }
 
@@ -371,6 +390,7 @@
       if (this.state === 'title' || this.state === 'controls') this.drawTitle(dt);
       else if (this.state === 'complete') this.drawComplete(dt);
       else if (this.state === 'map') this.map.draw(g);
+      else if (this.state === 'ending') this.ending.draw(g, this, dt);
       else if (this.state === 'fall') PBA.LabView.fall(g, this.sprites, this.t - this.fallT);
       else {
         this.drawWorld();
@@ -379,8 +399,10 @@
         if (this.introT < 2.6 && this.state === 'play') this.drawIntro();
         if (this.state === 'paused' || this.state === 'sound') {
           PBA.drawFade(g, 0.5);
-          PBA.panel(g, VW / 2 - 78, 50, 156, 104);
-          PBA.text(g, this.state === 'paused' ? 'PAUSED' : 'SOUND', VW / 2, 63, { color: PAL.r, outline: PAL.f, align: 'center' });
+          const i = PBA.LEVEL_ORDER.indexOf(this.level.id), PER = PBA.PER_WORLD, where = (i < 0 ? '' : Math.floor(i / PER) + 1 + '-' + ((i % PER) + 1) + '  ') + this.level.name, wide = Math.max(156, PBA.measure(where) + 28);
+          PBA.panel(g, (VW - wide) >> 1, 36, wide, 118);
+          PBA.text(g, where, VW / 2, 49, { color: PAL.Y, outline: PAL.f, align: 'center' });
+          PBA.text(g, this.state === 'paused' ? 'PAUSED' : 'SOUND', VW / 2, 65, { color: PAL.r, outline: PAL.f, align: 'center' });
           this.menus[this.state].draw(g, dt);
         }
       }
@@ -406,19 +428,33 @@
 
     decorItem(d, cx, cy, t) {
       const g = this.g, S = this.sprites, x = d.x - cx, y = d.y - cy;
-      const wind = Math.sin(t * 1.3 + d.x * 0.013);
+      const gale = this.ambience && this.ambience.windy && this.state !== 'title' ? 1.9 : 1, wind = Math.sin(t * 1.3 * Math.sqrt(gale) + d.x * 0.013) * gale;
       if (S[d.kind + 'Trunk']) {
         PBA.drawSprite(g, S[d.kind + 'Trunk'], 0, x, y);
         PBA.drawSprite(g, S[d.kind], 0, x + Math.round(wind * 0.8), y);
-      } else if (d.kind === 'butterfly') {
-        const bx = x + Math.sin(t * 0.7 + d.x) * 22, by = y + Math.sin(t * 1.9 + d.x) * 7;
-        PBA.drawSprite(g, S.butterfly, PBA.frameAt(S.butterfly, 'idle', t + d.x), bx, by, Math.cos(t * 0.7 + d.x) < 0);
-      } else if (SWAY.has(d.kind)) {
-        // The top half leans a pixel in the breeze; the stem stays planted.
-        const s = S[d.kind], half = s.fh >> 1, l = Math.round(x) - s.ax, top = Math.round(y) - s.fh + 1;
-        g.drawImage(s.img, 0, half, s.fw, s.fh - half, l, top + half, s.fw, s.fh - half);
-        g.drawImage(s.img, 0, 0, s.fw, half, l + Math.round(Math.sin(t * 2.1 + d.x * 0.2) * 0.7), top, s.fw, half);
-      } else PBA.drawSprite(g, S[d.kind], 0, x, y + (S[d.kind].ay > 2 ? 1 : 0));
+      } else if (SWAY[d.kind]) this.leanSprite(S[d.kind], x, y, SWAY[d.kind] * gale, t * Math.sqrt(gale) * (S[d.kind].fh > 30 ? 1.3 : 2.1) + d.x * 0.2, d.kind === 'palm');
+      else PBA.drawSprite(g, S[d.kind], 0, x, y + (S[d.kind].ay > 2 ? 1 : 0));
+    }
+    /** Bends a plant: the foot stays planted and every row above leans a little
+     *  more, in whole pixels. Palm fronds also lift and dip at their tips. */
+    leanSprite(s, x, y, amount, phase, fronds) {
+      const g = this.g, l = Math.round(x) - s.ax, top = Math.round(y) - s.fh + 1, bend = (row) => Math.round(Math.sin(phase) * amount * Math.pow(1 - row / s.fh, 1.4)), crown = fronds ? 40 : 0;
+      for (let row = crown; row < s.fh;) { // rows that lean equally far go together
+        const by = bend(row);
+        let n = 1;
+        while (row + n < s.fh && bend(row + n) === by) n++;
+        g.drawImage(s.img, 0, row, s.fw, n, l + by, top + row, s.fw, n);
+        row += n;
+      }
+      if (!crown) return;
+      const by = bend(crown), mid = 30, lift = (c) => Math.round(Math.sin(phase * 1.6 + 1 + Math.abs(c - mid) * 0.09) * Math.min(1, Math.abs(c - mid) / 20) * 1.7);
+      for (let c = 0; c < s.fw;) {
+        const up = lift(c);
+        let n = 1;
+        while (c + n < s.fw && lift(c + n) === up) n++;
+        g.drawImage(s.img, c, 0, n, crown, l + by + c, top + up, n, crown);
+        c += n;
+      }
     }
 
     drawWorld() {
@@ -426,13 +462,15 @@
       const cx = this.camera.px, cy = this.camera.py, t = this.fx.t;
       const near = (x, m = 40) => x > cx - m && x < cx + VW + m;
       PBA.drawBackground(g, this.bg, cx, (cy - this.sky.rest) * this.sky.k, t);
+      if (!this.bg.rock) this.ambience.sky(g, cx, (cy - this.sky.rest) * this.sky.k, t);
       st.drawBack(g, cx, cy);
 
       this.drawWaterBack(cx, cy);
       st.drawPortals(g, cx, cy, t);
       for (const d of this.decor) if (d.kind !== 'caverock' && near(d.x)) this.decorItem(d, cx, cy, t);
+      this.ambience.creatures(g, cx, cy, t);
       for (const h of L.hints) if (near(h.x)) PBA.drawSprite(g, S.sign, 0, h.x - cx, h.y - cy + 1);
-      if (L.goal && !L.extra && near(L.goal.x)) PBA.drawSprite(g, S.goal, 0, L.goal.x - cx, L.goal.y - cy + 1);
+      if (L.goal && !L.extra && near(L.goal.x)) PBA.drawSprite(g, S.goal, 0, L.goal.x - cx, L.goal.y - cy + 1, L.goal.left);
       for (const c of w.checkpoints) if (near(c.x)) this.drawCheckpoint(c, cx, cy, t);
 
       for (const c of this.terrain) if (c.x < cx + VW && c.x + c.img.width > cx) g.drawImage(c.img, c.x - cx, -cy);
@@ -442,10 +480,6 @@
       for (const sp of w.springs) if (near(sp.x)) PBA.drawSprite(g, S.spring, sp.t < 0.06 ? 1 : sp.t < 0.22 ? 2 : 0, sp.x - cx, sp.y - cy + 1);
       for (const h of w.hearts) if (!h.got && near(h.x)) g.drawImage(S.heart.img, Math.round(h.x - cx) - 6, Math.round(h.y - cy - 7 + Math.sin(t * 3) * 1.5));
       st.drawLetters(g, w, cx, cy, t);
-      for (const d of w.pots) if (!d.got) {
-        PBA.drawSprite(g, S.pot, 0, d.x - cx, d.y - cy + Math.round(Math.sin(t * 2.4)) - 1);
-        if (Math.floor(t * 3) % 4 === 0) { g.fillStyle = PAL.r; g.fillRect(d.x - cx - 6 + (Math.floor(t * 3) % 11), d.y - cy - 13, 1, 1); }
-      }
       if (w.force) PBA.LabView.back(g, this, cx, cy, t);
       for (const e of w.enemies) if (near(e.x) && !((e.held || e.loose) && !e.dead)) this.drawEnemy(e, cx, cy);
       if (w.force) PBA.LabView.things(g, this, cx, cy, t);
@@ -462,13 +496,10 @@
       this.drawBrambles(cx, cy, t);
       st.drawChaser(g, w, cx, cy);
       st.drawFlood(g, w, cx, cy, t);
-      for (const c of this.curtains) if (c.alpha > 0 && c.s.x < cx + VW && c.s.x + c.img.width > cx) {
-        g.globalAlpha = Math.ceil(c.alpha * 4) / 4;
-        g.drawImage(c.img, c.s.x - cx, c.y - cy);
-        g.globalAlpha = 1;
-      }
       this.particles.draw(g, cx, cy);
-      for (const h of L.hints) if (Math.abs(p.x - h.x) < 46 && !(h.kind === 'grab' && w.force.held)) this.drawHint(h, cx, cy, t);
+      this.ambience.front(g, cx, cy, t);
+      const note = L.hints.filter((h) => Math.abs(p.x - h.x) < 46 && Math.abs(p.y - 8 - (h.y - 20)) < 58 && !(h.kind === 'grab' && w.force.held)).sort((a, b) => Math.abs(p.x - a.x) - Math.abs(p.x - b.x))[0];
+      if (note) this.drawHint(note, cx, cy, t); // only the one he stands at, never one from another floor
       if (p.state === 'dead') this.drawPlayer(p, cx, cy, t); // in front of everything
       if (p.state === 'win' && !L.finale && p.stateT > 1.1) PBA.drawSprite(g, S.bubble, 0, p.x - cx + 8, p.y - cy - 17 + Math.round(Math.sin(t * 3)));
       else if (p.state === 'play' && p.idleT > 7 && p.idleT % 9 < 4) PBA.drawSprite(g, S.bubble, 0, p.x - cx + 8, p.y - cy - 17 + Math.round(Math.sin(t * 3)));
@@ -491,7 +522,7 @@
 
     drawEnemy(e, cx, cy) {
       const g = this.g, S = this.sprites[e.type === 'guard' ? 'alien' : e.type], x = e.x - cx, y = e.y - cy;
-      if (e.off || y < -60 || y > VH + 60) return;
+      if (e.off || e.wrecked || y < -60 || y > VH + 60) return;
       if (!e.dead) { // threads, chains and trails
         if (e.type === 'spider') { g.fillStyle = PAL.r; const top = Math.max(0, Math.round((e.def.hang ?? e.def.y - 60) - cy)); g.fillRect(Math.round(x), top, 1, Math.max(0, Math.round(y) - 14 - top)); }
         if (e.type === 'crusher') for (let k = Math.round(y) - 38; k > Math.max(-8, (e.def.hang ?? e.def.y - 46) - cy - 3); k -= 6) { g.fillStyle = PAL.f; g.fillRect(Math.round(x) - 3, k, 6, 6); g.fillStyle = PAL.s; g.fillRect(Math.round(x) - 1, k + 1, 2, 4); }
@@ -611,8 +642,8 @@
       const g = this.g, beat = Math.floor(t * 2.4) % 2 === 0;
       const layout = { move: [['<', beat], ['>', !beat]], jump: [['W', beat], ['^', beat]], double: [['W', beat], ['^', beat], 'X2'], swim: [['^', beat], 'SWIM UP'], ice: ['SLIPPERY!'], spiky: ['DO NOT BOP!'], stomp: null,
         force: [['SPACE', beat], 'GRAB, THEN THROW'], crate: ['STAND ON IT:', ['DOWN'], '+', ['SPACE', beat]], shots: [['SPACE', beat], 'TURNS SHOTS ROUND'], plate: ['NEEDS A WEIGHT'], grab: ['GRAB THE CRUSHERS!'], two: ['TWO PLATES, ONE DOOR'],
-        charge: ['HOLD', ['SPACE', beat], 'LET GO: BIG THROW!'], bull: ['HIT IT HARD: HOLD', ['SPACE', beat]], rune: [['SPACE', beat], 'THEN RUN!'], gem: ['BRING THE GEM TO ITS STAND'], foe: ['FOES ARE HEAVY TOO'], bowl: ['KNOCK THEM ALL OUT!'], bridge: ['WEIGHT MAKES A BRIDGE'], stone: ['THROW A STEPPING STONE'], stack: ['STACK THEM UP'], heavy: ['ONLY A CRUSHER WILL DO'], skeet: ['CHARGE, JUMP, LET GO!'], mail: ['POST IT IN THE SLOT'], airlock: ['ONE CRATE, TWO DOORS'], tag: ['YOU ARE HEAVY TOO'], chain: ['TWO STONES AT ONCE'], snap: ['STONE FIRST, THEN THROW!'], strike: ['ALL AT ONCE!'], sniper: ['JUMP TO MEET THE SHOT'], behind: ['LET IT PASS, THEN TURN'], ram: ['THROW THE CRUSHER!'], dash: ['TOUCH IT AND RUN!'], bossy: ['HARD THROWS HURT HIM'], chase: ['THROW IT BACK AT IT!'],
-        barrel: [['^', beat], 'FIRE!'], fork: ['TWO WAYS TO GO'], sand: ['KEEP HOPPING!'], wind: ['WAIT FOR A LULL'], ghost: ['FACE THEM!'], moon: ['MOON JUMPS!'] }[h.kind];
+        charge: ['HOLD', ['SPACE', beat], 'LET GO: BIG THROW!'], rune: [['SPACE', beat], 'THEN RUN!'], gem: ['BRING THE GEM TO ITS STAND'], bossy: ['THROW THE BOXES AT HIM!'], chase: ['THROW IT BACK AT IT!'],
+        barrel: [['^', beat], 'FIRE!'], sand: ['KEEP HOPPING!'], wind: ['WAIT FOR A LULL'], ghost: ['FACE THEM!'], moon: ['MOON JUMPS!'] }[h.kind];
       let x0 = Math.round(h.x - cx);
       const y = Math.max(4, Math.round(h.y - cy - 40));
       if (!layout) { // stomp: a tiny picture instead of words
@@ -636,9 +667,10 @@
     }
 
     /** Shared stage for the title and complete screens: a strip of the woods. */
-    drawStage(scroll, groundY) {
+    drawStage(scroll, groundY, alive) {
       const g = this.g, S = this.sprites, t = this.t;
       PBA.drawBackground(g, this.titleBg, scroll, 0, t);
+      if (alive) { this.titleLife = this.titleLife || new PBA.Ambience(new PBA.Level({ id: 'title', biome: 'woods', w: 24, h: 8 }), PBA.BIOMES.woods); this.titleLife.sky(g, scroll, 0, t); }
       const items = [['bigtree', 30], ['tree', 66], ['bush', 92], ['flower', 116], ['tuft', 140], ['tulip', 262], ['bush', 286], ['tree', 322], ['bigtree', 356], ['flower', 300], ['toadstool', 82], ['tuft', 240]];
       for (const [kind, x] of items) this.decorItem({ kind, x, y: groundY }, 0, 0, t);
       if (!this.stageGround) {
@@ -653,7 +685,7 @@
     drawTitle(dt) {
       const g = this.g, S = this.sprites, t = this.t, gy = 176;
       if (Math.random() < dt * 1.2) this.particles.leaf(Math.random() * VW, 50 + Math.random() * 60);
-      this.drawStage(t * 9, gy);
+      this.drawStage(t * 9, gy, true);
       // The pair face each other, as on the original's artwork.
       const cycle = t % 9, anim = cycle > 6 && cycle < 7.6 ? 'wave' : 'idle';
       PBA.drawSprite(g, S.bear, PBA.frameAt(S.bear, anim, cycle), 168, gy);
@@ -689,12 +721,7 @@
       this.drawStage(400, gy);
       PBA.panel(g, VW / 2 - 92, 14, 184, 178);
       PBA.text(g, 'LEVEL COMPLETE!', VW / 2, 29, { color: PAL.Y, outline: PAL.f, align: 'center' });
-      const finale = this.level.finale;
-      PBA.drawSprite(g, S.bear, PBA.frameAt(S.bear, 'cheer', t), VW / 2 - (finale ? 12 : 0), 66);
-      if (finale) {
-        PBA.drawSprite(g, S.peppermint, PBA.frameAt(S.peppermint, 'cheer', t + 0.2), VW / 2 + 12, 66, true);
-        PBA.grid(['P.P', 'PPP', '.P.']).paint(g, VW / 2 - 1, 42 + Math.round(Math.sin(t * 3)));
-      }
+      PBA.drawSprite(g, S.bear, PBA.frameAt(S.bear, 'cheer', t), VW / 2, 66);
       g.fillStyle = PAL.f; g.fillRect(VW / 2 - 16, 66, 32, 1);
       const line = (y, label, value, color) => {
         PBA.text(g, label, VW / 2 - 62, y, { color: PAL.C, outline: PAL.f });
@@ -711,9 +738,7 @@
       }
       line(y, 'TIME', clock(w.time), PAL.r); y += 13;
       line(y, 'FALLS', String(w.deaths), w.deaths ? PAL.r : PAL.Y); y += 13;
-      if (w.pots.length) line(y, 'HIDDEN HONEY', w.secretFound ? 'FOUND!' : '?', w.secretFound ? PAL.Y : PAL.l);
-      const stolen = this.level.peppermint && !finale;
-      PBA.text(g, finale ? 'PEPPERMINT IS FREE! THE END' : stolen ? 'A SAUCER TOOK PEPPERMINT!' : 'PEPPERMINT IS STILL OUT THERE...', VW / 2, 143, { color: PAL.P, outline: PAL.f, align: 'center' });
+      PBA.text(g, this.level.peppermint ? 'A SAUCER TOOK PEPPERMINT!' : 'PEPPERMINT IS STILL OUT THERE...', VW / 2, 143, { color: PAL.P, outline: PAL.f, align: 'center' });
       this.menus.complete.draw(g, dt);
     }
   }
