@@ -35,7 +35,7 @@
     // Over the crown and across to the far side.
     b.up(3, 4, 3).up(3, 9, 3).up(3, 5, 3, '.').mv(1, 0, 13, 0, 5).buzz(8, 1.4, 3, 0.6, 2.6).via(10, 1, 2).letter(9.5, 3.6).up(1, 20, 4).e('monkey', 3);
     b.vault('loft');
-    b.up(3, 15, 3).up(3, 20, 3, 'c').up(3, 15, 4, '#').spikes(3, 1).up(3, 20, 4).e('crab', 2).letter(3, 4.4).up(3, 15, 3).fly('bird', 2, 4, -10, 6).up(3, 20, 3).up(3, 14, 4, '#').spikes(0, 1);
+    b.up(3, 15, 3).up(3, 20, 3, 'c').up(3, 15, 4, '#').spikes(3, 1).up(3, 20, 4).e('crab', 2).letter(3, 4.4).up(3, 15, 3).stash(-5.5, 1, 2, 3).fly('bird', 2, 4, -10, 6).up(3, 20, 3).up(3, 14, 4, '#').spikes(0, 1);
     b.vault('gem');
     b.up(3, 8, 3).up(3, 13, 8, '#').goal(5.5).letter(1, 4);
   });
@@ -43,8 +43,8 @@
   /* 2-3. Skipping across a lagoon where everything jumps. */
   registerLevel('leaping-lagoon', { name: 'LEAPING LAGOON', biome: 'beach', sky: 'rain' }, (b) => {
     b.start(11, 17);
-    b.moat(20).pl(2, 0, 2).pl(7, 1, 2).pl(12, 0, 2).pl(16.5, 1, 2).leap(5.5, 5).leap(10.5, 5, 2.1).leap(15, 5, 2.7).letter(7.8, 4.6);
-    b.run(7, 16).e('crab', 4);
+    b.moat(20).pl(2, 0, 2).pl(7, 1, 2).pl(12, 0, 2).pl(16.5, 1, 2).leap(5.5, 5).leap(10.5, 5, 2.1).leap(15, 5, 2.7).letter(7.8, 4.6).stash(13, 5, 0, 2);
+    b.run(9, 16).e('crab', 6).stash(2.5, 6, 1, 3);
     b.pz('gems');
     b.moat(22).cr(1, 0, 5, 4.1).leap(4.1, 5, 1.9).leap(8.2, 5, 2.3).leap(12.3, 5, 1.9).leap(16.4, 5, 2.3).leap(20.4, 5, 2);
     b.run(8, 15).e('monkey', 6).spikes(3, 1);
@@ -119,7 +119,7 @@
     b.up(3, 13, 3).bat(-1, 5).up(3, 8, 2, 'c').up(3, 3, 3).letter(0.6, 1.6).up(3, 8, 3, '#').spikes(2, 1).up(3, 13, 3, '.').mv(-2, 0, 5, 0, 3).up(3, 18, 4).e('crab', 2).up(3, 13, 2, 'c').up(3, 8, 2, 'c').up(3, 3, 3).spring(1.4);
     b.up(7, 7, 4).e('crab', 2).letter(3.4, 4.2).up(3, 13, 3).up(3, 18, 3).flag(1.5);
     b.vault('behind');
-    b.up(3, 12, 4, '#').spikes(0, 1).spikes(3, 1).up(3, 7, 2, 'c').up(3, 2, 3).up(3, 8, 3, 'b', { period: 2.4 }).up(3, 13, 3, 'b', { period: 2.4, phase: 0.5 }).up(3, 18, 3).letter(2).spring(0.8);
+    b.up(3, 12, 4, '#').spikes(0, 1).up(3, 7, 2, 'c').up(3, 2, 3).up(3, 8, 3, 'b', { period: 2.4 }).up(3, 13, 3, 'b', { period: 2.4, phase: 0.5 }).up(3, 18, 3).letter(2).spring(0.8);
     b.up(7, 12, 4).bar(-2, 1, 3, 2.4).up(3, 7, 3).up(3, 2, 3).letter(1.5, 4.4).up(3, 8, 3).up(3, 13, 8, '#').goal(5);
   });
 
@@ -165,6 +165,6 @@
 
   /* 2-10. Boss */
   registerLevel('captain-pinch', { name: "CAPTAIN'S COVE", biome: 'beach', boss: 'CAPTAIN PINCH' }, (b) => {
-    b.arena('pinch', 27).crate(9).crate(18).pl(4, 4, 4).pl(19, 4, 4).heart(13.5, 1);
+    b.arena('pinch', 27).crate(9).crate(18).pl(4, 4, 4).pl(19, 4, 4);
   });
 })(typeof window !== 'undefined' ? window : globalThis);

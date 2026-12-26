@@ -140,7 +140,8 @@
     antenna: ['.....R.....', '....fRf....', '.....f.....', 'ff...S...ff', 'fSf..S..fSf', '.fSffSffSf.', '..fSSSSSf..', '...ffSff...', '....fSf....', '....fsf....', '....fsf....', '....fsf....', '...fsssf...', '..fffffff..'],
     lamp: ['..fffff..', '.fNrNNNf.', '.fNNNNNf.', '..fffff..', '...fsf...', '...fsf...', '..fsssf..', '..fffff..'],
   };
-  const TORCH = [['...f...', '..fRf..', '.fRAf..', '.fAYRf.', 'fRYHAf.', 'fAHHYf.', '.fYYf..', '.fffff.', '..fDf..', '..fDf..', '..fDf..', '..fDf..', '..fff..'], ['....f..', '...fRf.', '..fARf.', '.fRYAf.', '.fAHYRf', '.fYHHAf', '..fYYf.', '.fffff.', '..fDf..', '..fDf..', '..fDf..', '..fDf..', '..fff..']];
+  const CANDLE = [['...Y...', '..YHY..', '..AHA..'], ['..Y....', '..HY...', '..AHA..'], ['...Y...', '...H...', '..AHA..'], ['....Y..', '...YHY.', '..AHA..']];
+  const TORCH = [['...f...', '..fRf..', '.fRAf..', '.fAYRf.', 'fRYHAf.', 'fAHHYf.', '.fYYf..', '.fffff.', '..fDf..', '..fDf..', '..fDf..', '..fDf..', '..fff..'], ['....f..', '...fRf.', '..fARf.', '.fRYAf.', '.fAHYRf', '.fYHHAf', '..fYYf.', '.fffff.', '..fDf..', '..fDf..', '..fDf..', '..fDf..', '..fff..'], ['.......', '...f...', '..fRf..', '.fRAf..', '.fAHRf.', 'fRHYAf.', '.fYHf..', '.fffff.', '..fDf..', '..fDf..', '..fDf..', '..fDf..', '..fff..'], ['..f....', '.fRf.f.', '.fARfRf', '..fAYAf', '.fAYHRf', '.fYHHAf', '..fYYf.', '.fffff.', '..fDf..', '..fDf..', '..fDf..', '..fDf..', '..fff..']];
   function deadtree() {
     const g = new Grid(44, 50);
     const limb = (x, y, a, n, w) => { for (let i = 0; i < n; i++) { const r = Math.max(1, Math.round(w * (1 - (i / n) * 0.5))); box(g, Math.round(x - r / 2), Math.round(y), r, 1, 'k'); g.set(Math.round(x - r / 2), Math.round(y), 'j'); x += Math.cos(a); y -= Math.sin(a); a += Math.sin(i * 0.5) * 0.05; } if (w > 2) { limb(x, y, a + 0.7, n * 0.6, w * 0.6); limb(x, y, a - 0.6, n * 0.66, w * 0.6); } };
@@ -170,7 +171,8 @@
     S.vehicles = {};
     for (const [n, g] of Object.entries({ raft: RAFT, sled: SLED, carpet: CARPET, coffin: COFFIN, cart: CART, saucer: SAUCER })) S.vehicles[n] = sheet([g], { ax: 4, ay: 4 });
     for (const n in CLUTTER) S[n] = plain(CLUTTER[n]);
-    S.torch = sheet(TORCH.map((r) => grid(r)), { anims: { idle: { frames: [0, 1], fps: 7 } } });
+    S.torch = sheet(TORCH.map((r) => grid(r)));
+    S.candle = sheet(CANDLE.map((r) => grid([...r, ...CLUTTER.candle.slice(3)])));
     S.deadtree = sheet([deadtree()]);
     S.cube = sheet([cube(false), cube(true)], { ax: 18, ay: 34 });
     return S;

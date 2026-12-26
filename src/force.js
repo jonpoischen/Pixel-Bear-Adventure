@@ -13,6 +13,9 @@
   const PBA = root.PBA;
   const T = PBA.TILE, { SPIKE, PLANK, SOLID, EMPTY, WATER } = PBA.TILES;
   const REACH = 124, GRAVITY = 900, CHARGE = 0.8;
+  const WEAK = 0.35; // a throw with less charge than this only annoys
+  const FRAIL = { bat: true, bird: true, vulture: true, bee: true, ufo: true, jelly: true }; // and these never survive one
+  const SWIMS = { fish: true, leaper: true };
   const HEAVY = { crate: true, gem: true, crusher: true, turret: true };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const overlap = (a, b, m = 0) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + m && a.y > b.y - b.h - m && a.y - a.h < b.y + m;
@@ -35,8 +38,8 @@
       const L = world.level;
       this.crates = L.crates.map((d) => new Crate(d));
       this.decks = this.crates.map((c) => c.deck);
-      this.doors = L.doors.map((d) => ({ def: d, open: 0, on: 0 }));
-      this.targets = L.targets.map((d) => ({ def: d, x: d.x, y: d.y, w: 18, h: 18, hit: false, t: 9 }));
+      this.doors = L.doors.map((d) => ({ def: d, open: 0, on: 0, side: 0, passed: false }));
+      this.targets = L.targets.map((d) => ({ def: d, x: d.x, y: d.y, w: 18, h: 18, hit: false, t: 9, no: 0 }));
       this.runes = L.runes.map((d) => ({ type: 'rune', def: d, x: d.x, y: d.y, w: 16, h: 16, left: 0 }));
       this.sockets = L.sockets.map((d) => ({ def: d, x: d.x, y: d.y, full: null }));
       this.cracks = L.cracks.map((d) => ({ def: d, broken: false }));
@@ -59,7 +62,7 @@
 
     /* ------------------------------ The mind ------------------------------ */
     get bodies() { return this.crates.concat(this.W.enemies); }
-    canHold(b) { return b.type === 'rune' ? b.left <= 0 : !b.held && !b.dead && !b.off && !b.socket && b.type !== 'meteor' && b.type !== 'loose'; }
+    canHold(b) { return b.type === 'rune' ? b.left <= 0 : !b.held && !b.dead && !b.off && !b.socket && b.type !== 'meteor' && b.type !== 'loose' && b.type !== 'ghost'; } // nobody can hold on to a ghost
     clear(b) { // nothing solid between his paw and it
       const L = this.W.level, p = this.W.player, x0 = p.x, y0 = p.y - 9, x1 = b.x, y1 = b.y - b.h / 2, n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 7);
       for (let i = 1; i < n; i++) if (L.solid(Math.floor((x0 + ((x1 - x0) * i) / n) / T), Math.floor((y0 + ((y1 - y0) * i) / n) / T))) return false;
@@ -86,7 +89,7 @@
     }
     grab(b) {
       if (this.W.player.ride && this.W.player.ride.crate === b) this.W.player.ride = null;
-      b.held = true; b.loose = false; b.tossed = false; b.skid = 0; b.thrown = 0; b.vx = b.vy = 0; b.gun = 0.35; b.inert = false; b.far = 0; b.hard = false; b.idle = 0; this.charging = false; this.charge = 0;
+      b.held = true; b.loose = false; b.tossed = false; b.weak = false; b.flop = false; b.flip = 0; b.skid = 0; b.thrown = 0; b.vx = b.vy = 0; b.gun = 0.35; b.inert = false; b.far = 0; b.hard = false; b.idle = 0; this.charging = false; this.charge = 0;
       this.held = b; this.target = null;
       this.W.emit('grab', b);
     }
@@ -98,7 +101,7 @@
     /** Let fly. `c` is the charge, 0 for a tap up to 1 for a very hard throw. */
     fling(c = 0) {
       const b = this.held, p = this.W.player, wood = b.type === 'crate' || b.type === 'gem', big = b.type === 'crusher' || b.type === 'turret';
-      this.held = null; this.charging = false; this.charge = 0; b.held = false; b.loose = true; b.thrown = 1.6; b.dir = p.face; b.hard = c > 0.8; b.tossed = true;
+      this.held = null; this.charging = false; this.charge = 0; b.held = false; b.loose = true; b.thrown = 1.6; b.dir = p.face; b.hard = c > 0.8; b.tossed = true; b.weak = c < WEAK && !HEAVY[b.type] && !FRAIL[b.type]; b.flop = false;
       const [slow, fast] = wood ? [165, 450] : big ? [250, 480] : [340, 620], lift = wood ? -110 : big ? -70 + 150 * c : -70; // the big ones sink
       b.vx = p.face * (slow + (fast - slow) * c) + p.vx * 0.35; b.vy = lift * (1 - 0.35 * c);
       this.push = 0.3;
@@ -147,7 +150,7 @@
       return hit;
     }
     knock(e, by) {
-      if (e.dead || e.type === 'crusher') return;
+      if (e.dead || e.type === 'crusher' || e.type === 'ghost') return;
       if (e.held) { e.held = false; this.held = null; }
       e.loose = false; e.dead = true; e.deadT = 0; e.flung = true; e.dir = by && by.vx < 0 ? 1 : -1;
       this.W.emit('knock', e);
@@ -174,12 +177,12 @@
       const ox = b.x, oy = b.y, pace = Math.abs(b.vx), hit = this.shift(b, b.vx * dt, b.vy * dt, true);
       if (crate) { b.deck.dx = b.x - ox; b.deck.dy = b.y - oy; }
       if (b.thrown > 0 || was > 150) for (const o of W.enemies) { // bowling
-        if (o === b || o.dead || o.off || o.held || o.loose || o.type === 'crusher' || !overlap(b, o, 1) || Math.abs(b.vx) + Math.abs(b.vy) < 90) continue;
+        if (o === b || o.dead || o.off || o.held || (o.loose && !o.flop) || o.type === 'crusher' || o.type === 'ghost' || !overlap(b, o, 1) || Math.abs(b.vx) + Math.abs(b.vy) < 90) continue;
         this.knock(o, b);
         if (crate && !b.hard) b.vx *= 0.8;
       }
       if (b.thrown > 0) {
-        for (const o of this.targets) if (!o.hit && overlap(b, { x: o.x, y: o.y + 9, w: 18, h: 18 })) { this.bull(o); if (crate) { b.vx *= -0.2; return; } }
+        for (const o of this.targets) if (!o.hit && overlap(b, { x: o.x, y: o.y + 9, w: 18, h: 18 })) { this.bull(o); if (crate) { b.vx *= -0.2; b.thrown = 0; return; } }
         if (this.slug(b)) return;
       }
       const light = !HEAVY[b.type];
@@ -188,15 +191,15 @@
         if (pace > 60) W.emit('bump', { x: b.x + Math.sign(b.vx) * b.w / 2, y: b.y - b.h / 2, vx: b.vx, type: b.type });
         if (b.hard || (b.type === 'crusher' && b.thrown > 0)) this.smash(b);
         if (b.type === 'crusher' && b.tossed) { this.wreck(b); return; }
-        if (light && b.thrown > 0) { this.knock(b, b); return; }
+        if (light && b.thrown > 0 && !b.weak && !b.flop) { this.knock(b, b); return; }
         b.vx *= -0.22;
       }
       if (hit.y && was >= 0) {
         if (was > 110) W.emit('bump', { x: b.x, y: b.y, vx: 0, type: b.type, heavy: !light });
         b.vy = 0;
-        if (light) { if (b.thrown > 0 || !b.def.walks) this.knock(b, b); else this.wake(b); return; }
+        if (light) { this.landed(b, dt); return; }
         // Ice is slippery, but a plate always catches what lands on it.
-        const caught = this.plates.some((q) => Math.abs(q.def.x - b.x) < 13 && Math.abs(q.def.y - b.y) < 3);
+        const caught = this.plates.some((q) => Math.abs(q.def.x - b.x) < 17 && Math.abs(q.def.y - b.y) < 3);
         // A thrown crusher skids a little way, then goes to pieces.
         if (b.type === 'crusher' && b.tossed && !caught && ((b.skid += dt) > (b.hard ? 0.34 : 0.12) || Math.abs(b.vx) < 60)) { this.wreck(b); return; }
         const drag = (caught ? 2600 : L.slippery ? 330 : 640) * dt;
@@ -206,11 +209,33 @@
         if (b.type === 'turret') this.wake(b, true);
         else if (b.type === 'crusher') { b.loose = false; b.inert = true; W.emit('slam', b); }
       } else if (hit.y) b.vy = 0;
-      if (light && b.thrown <= 0 && PBA.ENEMIES[b.type].flying) this.wake(b);
+      if (light && SWIMS[b.type]) { if (L.get(Math.floor(b.x / T), Math.floor((b.y - 4) / T)) === WATER && (b.weak || b.flop || b.thrown <= 0)) { W.emit('splash', { x: b.x, y: Math.floor((b.y - 4) / T) * T }); this.wake(b); return; } } else if (light && b.type !== 'spider' && b.thrown <= 0 && PBA.ENEMIES[b.type].flying) this.wake(b);
       if (b.y - b.h > L.pxH) { if (crate) { b.home(); W.emit('crateBack', b); } else if (b.type === 'crusher') { b.loose = false; b.dead = true; b.deadT = 0; } else this.knock(b, b); }
     }
+    /** A foe comes down. A hard throw is the end of it; after a weak one, or
+     *  when he only puts it down, it gets up and goes about its business. */
+    landed(b, dt) {
+      if (SWIMS[b.type] && (b.weak || b.flop || b.thrown <= 0)) { // out of water it can only flap about
+        if (!b.flop) { b.flop = true; b.nap = 0.25; b.thrown = 0; b.weak = false; }
+        b.t += dt; b.vx = 0; b.nap -= dt;
+        if (b.nap <= 0) { b.nap = 0.32 + 0.3 * Math.abs(Math.sin(b.t * 7)); b.dir = Math.sin(b.t * 5) < 0 ? -1 : 1; b.vy = -130; b.vx = b.dir * 34; this.W.emit('flop', b); }
+        return;
+      }
+      if (b.thrown > 0 && !b.weak) { this.knock(b, b); return; }
+      if (!b.def.walks && b.type !== 'spider') { this.knock(b, b); return; }
+      const rolled = b.weak && b.type === 'hedgehog';
+      this.wake(b);
+      if (b.type === 'spider') b.def.walks = true; // it has lost its thread
+      if (rolled) { b.flip = 3.2; this.W.emit('flipped', b); }
+    }
     wreck(b) { b.loose = false; b.dead = true; b.deadT = 0; b.wrecked = true; b.vx = b.vy = 0; b.thrown = 0; this.W.emit('wreck', b); }
-    bull(o) { o.hit = true; o.t = 0; this.W.emit('bull', o); }
+    /** Bullseyes with numbers want to be hit in that order, or all go dark. */
+    bull(o) {
+      const all = this.targets.filter((q) => q.def.id === o.def.id);
+      o.t = 0;
+      if (o.def.order && o.def.order !== all.filter((q) => q.hit).length + 1) { for (const q of all) { q.hit = false; q.t = 0; q.no = 0.6; } this.W.emit('bullWrong', o); return; }
+      o.hit = true; this.W.emit('bull', o);
+    }
     /** A cracked wall gives way to a hard throw. */
     smash(b) {
       for (const c of this.cracks) {
@@ -276,7 +301,7 @@
         if (c.held || c.off || c.socket) continue;
         if (c.type === 'gem') for (const k of this.sockets) if (!k.full && k.def.hue === c.hue && Math.abs(k.x - c.x) < 16 && Math.abs(k.y - c.y + 6) < 20) this.plug(k, c);
         const near = Math.abs(c.x - p.x) < 640; // further off, nothing moves
-        const used = (near && Math.abs(c.vx) > 6) || !c.away || (p.ride && p.ride.crate === c) || this.plates.some((q) => q.down && Math.abs(q.def.x - c.x) < 15 && Math.abs(q.def.y - c.y) < 4) || (Math.abs(c.x - p.x) < REACH && Math.abs(c.y - p.y) < 84 && this.clear(c));
+        const used = (near && Math.abs(c.vx) > 6) || !c.away || (p.ride && p.ride.crate === c) || this.plates.some((q) => q.down && Math.abs(q.def.x - c.x) < 21 && Math.abs(q.def.y - c.y) < 4) || (Math.abs(c.x - p.x) < REACH && Math.abs(c.y - p.y) < 84 && this.clear(c));
         c.idle = used ? 0 : c.idle + dt;
         if (c.idle > 5) { c.home(); W.emit('crateBack', c); }
       }
@@ -288,7 +313,7 @@
         let back = d.again && e.dead && e.deadT > 2.2;
         if (!e.dead && e.def !== d || e.inert || (e.loose && !e.dead)) { // moved by the bear, and still about
           const far = Math.abs(e.x - d.x) > 24 || Math.abs(e.y - d.y) > (e.type === 'crusher' ? d.drop : 0) + 24;
-          const used = !far || (e.loose && Math.abs(e.vx) > 6 && Math.abs(e.x - p.x) < 640) || this.plates.some((q) => q.down && Math.abs(q.def.x - e.x) < 20 && Math.abs(q.def.y - e.y) < 4) || (Math.abs(e.x - p.x) < REACH && Math.abs(e.y - p.y) < 84 && this.clear(e));
+          const used = !far || (e.loose && Math.abs(e.vx) > 6 && Math.abs(e.x - p.x) < 640) || this.plates.some((q) => q.down && Math.abs(q.def.x - e.x) < 28 && Math.abs(q.def.y - e.y) < 4) || (Math.abs(e.x - p.x) < REACH && Math.abs(e.y - p.y) < 84 && this.clear(e));
           e.lost = used ? 0 : (e.lost || 0) + dt;
           back = back || e.lost > 6;
         }
@@ -307,7 +332,7 @@
           const B = W.boss;
           if (B && !B.dead && !B.hidden && B.mode !== 'intro' && B.safe <= 0 && overlap(box, B)) { s.life = 0; W.emit('splat', s); B.chip = B.type === 'king' ? 0 : (B.chip || 0) + 1; // the king only minds boxes
             if (B.chip >= 3) { B.chip = 0; B.hit(W); } else W.emit('clang', { x: s.x, y: s.y }); }
-          if (s.life > 0) for (const e of W.enemies) if (!e.dead && !e.off && !e.held && !e.friendly && !e.inert && overlap(box, e)) { s.life = 0; W.emit('splat', s); this.knock(e, s); break; }
+          if (s.life > 0) for (const e of W.enemies) if (!e.dead && !e.off && !e.held && !e.friendly && !e.inert && e.type !== 'ghost' && overlap(box, e)) { s.life = 0; W.emit('splat', s); this.knock(e, s); break; }
           continue;
         }
         if (this.held && overlap(box, h, 1)) { s.life = 0; W.emit('splat', s); if (!HEAVY[h.type]) this.knock(h, s); continue; } // a shield
@@ -324,13 +349,13 @@
       for (const q of this.plates) {
         const d = q.def, was = q.down, near = (o, m) => Math.abs(o.x - d.x) < m && Math.abs(o.y - d.y) < 3;
         if (Math.abs(d.x - p.x) > 700) continue;
-        if (d.heavy) q.down = W.enemies.some((e) => (e.inert || e.friendly) && !e.held && !e.dead && near(e, 18));
-        else q.down = (p.grounded && near(p, 11)) || this.crates.some((c) => !c.held && !c.off && c.type === 'crate' && near(c, 14)) || W.enemies.some((e) => !e.held && !e.dead && !PBA.ENEMIES[e.type].flying && near(e, 12)) || W.enemies.some((e) => (e.inert || e.friendly) && !e.held && !e.dead && near(e, 16));
+        if (d.heavy) q.down = W.enemies.some((e) => (e.inert || e.friendly) && !e.held && !e.dead && near(e, 27));
+        else q.down = (p.grounded && near(p, 16)) || this.crates.some((c) => !c.held && !c.off && c.type === 'crate' && near(c, 20)) || W.enemies.some((e) => !e.held && !e.dead && !PBA.ENEMIES[e.type].flying && near(e, 17)) || W.enemies.some((e) => (e.inert || e.friendly) && !e.held && !e.dead && near(e, 20));
         if (q.down !== was) W.emit(q.down ? 'plateDown' : 'plateUp', d);
         if (q.down) on[d.id] = (on[d.id] || 0) + 1;
       }
       const add = (id) => { on[id] = (on[id] || 0) + 1; };
-      for (const o of this.targets) { o.t += dt; if (o.hit) add(o.def.id); }
+      for (const o of this.targets) { o.t += dt; if (o.no > 0) o.no -= dt; if (o.hit) add(o.def.id); }
       for (const o of this.runes) if (o.left > 0) { o.left -= dt; add(o.def.id); }
       for (const o of this.sockets) if (o.full) add(o.def.id);
       for (const o of this.gangs) {
@@ -338,7 +363,12 @@
         if (o.done) add(o.id);
       }
       for (const d of this.doors) {
-        const D = d.def, go = (on[D.id] || 0) >= D.need;
+        const D = d.def;
+        if (!D.bridge && !d.passed) { // once he has been through, it stays open: nobody gets shut in
+          const dx = p.x - (D.tx + 0.5) * T, by = Math.abs(dx) < 70 && p.y <= D.ty * T + 1 && p.y > (D.ty - D.h) * T, side = dx < -12 ? -1 : dx > 12 ? 1 : 0;
+          if (!by) d.side = 0; else if (side) { if (d.side === -side) { d.passed = true; W.emit('latch', { x: (D.tx + 0.5) * T, y: D.ty * T }); } d.side = side; }
+        }
+        const go = d.passed || (on[D.id] || 0) >= D.need;
         d.on = on[D.id] || 0;
         const was = d.open;
         d.open = clamp(d.open + (go ? 3.4 : D.slow ? -0.8 : -5) * dt, 0, 1);

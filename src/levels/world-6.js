@@ -29,7 +29,7 @@
     b.storey(9, 'L').flag(3).clear(15, b.row, 5, 2).clear(25, b.row, 5, 2).ghost(4, 5, 24).bar(14.6, 0.4, 4, 2.4).e('skeleton', 25).letter(19, 4.6).via(28, 0, 1);
     b.vault('skeet', 'loft', { from: 'R' });
     b.storey(9, 'R', 6, 'c').spider(24, 6.6, 6, 1.8).spider(19.6, 6.6, 6, 1.8, 0.5).spider(15, 6.6, 6, 1.8).spikes(21.0, 1).spikes(17, 1).ghost(28, 4, 26).letter(12, 4.4).spikes(7, 2).via(2, 0, 1);
-    b.storey(9, 'L').flag(3).clear(14, b.row, 18, 2).sw(9.6, 6.4, 5.8, 2.6).sw(17, 6.4, 5.8, 2.6, 0.5).ghost(12, 3, 20).letter(13.2, 5.4).via(26.4, 0, 1);
+    b.storey(9, 'L').flag(3).clear(14, b.row, 18, 2).sw(9.6, 6.4, 5.8, 2.6).sw(17, 6.4, 5.8, 2.6, 0.5).ghost(12, 3, 20).stash(1.8, 5, 0, 3).letter(13.2, 5.4).via(26.4, 0, 1);
     b.vault('gem', 'mirror', { from: 'R' });
     b.storey(9, 'R', 6, 'b').turret(0, 0.2, 1, 1.5).ghost(26, 5, 28).spikes(22, 1).spikes(16, 2).crush(12, 6.8, 6.8, 1.8).spikes(8, 1).via(2, 0, 1);
     b.storey(9, 'L').ghost(3, 5, 26).ghost(24, 5, 18).e('skeleton', 15).spikes(9, 1).spikes(18, 1).letter(9.5, 4.4).goal(27.4);
@@ -71,7 +71,7 @@
     b.pz('herd');
     b.gap(98); ride([[0.4, 0], [6, 0], [12, 6], [18, 0], [24, 6], [38, 6], [48, -9], [62, -9], [70, 3], [84, 3], [94.6, -2]], 116);
     b.bar(9.6, 4.6, 2, -1.6).bar(21, 4.6, 2, 1.6).bl(29, 7, 1, 2).bl(33, 7, 1, 1).bl(36.6, 7, 1, 2).letter(33.4, 9.6).ghost(42, 0, 14).spikes(53, 2, -8).spikes(57, 2, -8).spikes(61, 1, -8).letter(55.8, -5.4).buzz(66, -1.4, 0, 2, 1.4).crush(75, 10, 6.6, 1.6).crush(80, 10, 6.6, 1.6, 0.5).bl(89, 1.4, 1, 1);
-    b.run(10, 17).flag(3).spikes(8, 1).gap(6).run(4, 15).ghost(2, 5).spikes(3, 1).gap(7).run(4, 14).spikes(0, 1).letter(2.4, 4.4).gap(7);
+    b.run(10, 17).flag(3).spikes(8, 1).gap(6).run(4, 15).ghost(2, 5).spikes(3, 1).gap(6).run(4, 14).letter(2.4, 4.4).gap(7);
     b.run(4, 17).pz('ram');
     b.home(17).e('skeleton', 5);
   });
@@ -88,7 +88,7 @@
     }, (t) => {
       t.run(7, 16).e('skeleton', 4).trench(6, 3).run(8, 16).turret(7.8, 0.5, -1, 1.3).spikes(2, 1).spikes(5, 1).run(9, 15).crush(3, 6.8, 6.8, 1.8).e('skeleton', 6.6).letter(3, 4).trench(6, 3).run(4, 15);
     }, { high: 7 });
-    b.run(9, 17).flag(3);
+    b.run(9, 17).flag(3).pl(5, 3, 2).stash(8.5, 6, 0, 3).gap(5).run(6, 15).spikes(1, 1).stash(4, 5, 1, 3).gap(5).run(9, 17).e('skeleton', 7).clear(b.o + 2, 17, 3, 3).stash(3.5, -3, 2);
     b.pz('trio');
     b.gap(46).barrel(2, 2, 45, 5, { aims: [90, 45, 0, 45], beat: 0.32 }).barrel(7.6, 7.4, -45, 7, { auto: true }).barrel(13.6, 1.2, 90, 8, { ax: 4, period: 2.2 }).letter(17, 5).barrel(17.6, 10.4, 0, 6, { aims: [0, 90, 180, -90], beat: 0.32 }).barrel(26, 10.4, -90, 8, { auto: true }).barrel(26, 1, 0, 6, { aims: [90, 0], beat: 0.5 }).crush(30, 6, 7, 1.6).barrel(34.4, 1, 45, 6, { ay: 4, period: 2 }).barrel(40.4, 7.4, -45, 9, { auto: true });
     b.run(11, 16).spikes(4, 1).e('skeleton', 8).gap(6).run(4, 14).letter(2, 4.4).spikes(3, 1).gap(7);
@@ -99,15 +99,15 @@
   registerLevel('library-of-boos', { name: 'LIBRARY OF BOOS', biome: 'castle', w: 46, h: 'tall' }, (b) => {
     b.tower({ back: true });
     const shelf = (x, h, w = 2) => b.block(b.o + x, b.row - h, w, h); // bookcases to climb
-    shelf(9, 3); shelf(15, 4); b.spikes(11, 4).ghost(20, 4, 22).spikes(24, 2); shelf(29, 3, 3); b.e('skeleton', 35).via(30, 3, 1);
-    b.storey(9, 'R'); shelf(26, 3); shelf(20, 4); b.spikes(22, 4).spider(24, 6.8, 4, 1.8).ghost(30, 4, 26); shelf(12, 3, 3); b.spikes(15, 5).letter(17.4, 5.4).spikes(6, 1).via(2, 0, 1);
-    b.storey(9, 'L').flag(3).ghost(22, 4, 24).spikes(8, 3); shelf(11, 3); b.spikes(13, 6).cr(15, 3.6); shelf(19, 4); b.e('skeleton', 25).spikes(22, 1).spikes(29, 1).letter(29.4, 4.2).via(34, 0, 1);
+    shelf(9, 3); shelf(15, 4); b.spikes(11, 4).ghost(20, 4, 22).spikes(24, 2); shelf(29, 3, 3); b.e('skeleton', 20).spider(26.6, 6.8, 5, 2).e('skeleton', 35).via(30, 3, 1);
+    b.storey(9, 'R'); shelf(26, 3); shelf(20, 4); b.spikes(22, 4).spider(24, 6.8, 4, 1.8).ghost(30, 4, 26); shelf(12, 3, 3); b.e('skeleton', 9.4).spider(18, 6.8, 3, 1.9).spikes(15, 5).letter(17.4, 5.4).spikes(6, 1).via(2, 0, 1);
+    b.storey(9, 'L').flag(3).ghost(22, 4, 24).spikes(8, 3); shelf(11, 3); b.spikes(13, 6).cr(15, 3.6); shelf(19, 4); b.e('skeleton', 25).spider(16.5, 6.8, 2, 1.8).spider(32, 6.8, 5.4, 2.1).spikes(22, 1).spikes(29, 1).letter(29.4, 4.2).via(34, 0, 1);
     b.vault('airlock', 'haul', { from: 'R' });
     // A reading room with two doors.
-    b.storey(9, 'R').ghost(4, 4, 26).e('skeleton', 28).spikes(24, 2); b.block(20, b.row - 7, 2, 7); b.portal(20.6, 0, 14.6, b.row, 1).at(2, b.row, 36).via(12.4, 0, 1).bar(8, 0.3, 3, 2).letter(8, 4.4).via(2, 0, 1);
-    b.storey(9, 'L').flag(3).ghost(30, 4, 30).ghost(5, 6, 20).clear(14, b.row, 8, 2).clear(27, b.row, 8, 2).bk(8.6, 0, 2, { period: 1.9 }).bk(21.6, 0, 2, { period: 1.9, phase: 0.4 }).spider(17, 6.8, 5.6, 1.7).spikes(15, 1).letter(22.6, 4.2).via(34, 0, 1);
+    b.storey(9, 'R').ghost(4, 4, 26).e('skeleton', 28).spikes(24, 2); b.block(20, b.row - 7, 2, 7); b.portal(20.6, 0, 14.6, b.row, 1).at(2, b.row, 36).via(12.4, 0, 1).bar(8, 0.3, 3, 2).spider(29, 6.8, 5.4, 1.9).letter(8, 4.4).via(2, 0, 1);
+    b.storey(9, 'L').flag(3).ghost(30, 4, 30).ghost(5, 6, 20).clear(14, b.row, 8, 2).clear(27, b.row, 8, 2).bk(8.6, 0, 2, { period: 1.9 }).bk(21.6, 0, 2, { period: 1.9, phase: 0.4 }).spider(17, 6.8, 5.6, 1.7).spikes(15, 1).e('skeleton', 17.4).stash(2.4, 4, 0, 3).stash(17, 4, 1, 3).letter(22.6, 4.2).via(34, 0, 1);
     b.vault('gems', 'targets', { from: 'R' });
-    b.storey(9, 'R', 6, 'c').ghost(33, 4, 30).spikes(29, 1); shelf(22, 4); b.spikes(24, 4).crush(17, 6.8, 6.8, 1.7); shelf(11, 3); b.spikes(13, 2).ghost(4, 5, 16).letter(12, 5.4).goal(4);
+    b.storey(9, 'R', 6, 'c').ghost(33, 4, 30).spikes(29, 1); shelf(22, 4); b.e('skeleton', 32).spider(19.6, 6.8, 5.2, 1.8).e('skeleton', 8.4).spikes(24, 4).crush(17, 6.8, 6.8, 1.7); shelf(11, 3); b.spikes(13, 2).ghost(4, 5, 16).letter(12, 5.4).goal(4);
   });
 
   /* 6-8. Something is bubbling up the drains. */
@@ -116,7 +116,7 @@
     b.up(3, 7, 4, '#').spikes(3, 1).up(3, 13, 3).up(4, 18, 4).e('skeleton', 2.6).up(3, 12, 2, 'c').up(3, 7, 2, 'c').up(3, 2, 3).letter(1.5).up(3, 8, 4, '#').spikes(0, 1).spider(-2.4, 6, 5, 1.9).up(3, 15, 3).up(3, 20, 3, '#').spikes(2, 1).up(3, 14, 3, 'b', { period: 2 }).up(3, 8, 3).flag(1.4);
     b.vault('tag');
     b.up(3, 2, 3).spring(1.5).up(6, 8, 3).letter(1.6).up(3, 14, 3, '#').spikes(0, 1).ghost(-6, 3, 12).up(3, 20, 3).crush(-3, 6.4, 6, 1.8).up(3, 14, 2, 'c').up(3, 9, 2, 'c').up(3, 3, 3).up(4, 10, 4, '.').orb(1, 0, 3.6, 3).orb(1, 0, 3.6, 3, 0.5).up(4, 18, 4).flag(2);
-    b.up(3, 12, 3, 'b', { period: 1.8 }).up(3, 7, 3, 'b', { period: 1.8, phase: 0.5 }).up(3, 2, 3).letter(1.5).up(3, 8, 4, '#').spikes(0, 1).spikes(3, 1).up(4, 15, 3).spider(-2, 5.4, 5, 1.8).up(3, 20, 3, '#').spikes(0, 1).up(3, 14, 2, 'c').up(3, 8, 3).bar(3.6, 1, 2, 1.7).up(4, 14, 3).letter(1.5).up(3, 20, 3).flag(1.5);
+    b.up(3, 12, 3, 'b', { period: 1.8 }).up(3, 7, 3, 'b', { period: 1.8, phase: 0.5 }).up(3, 2, 3).letter(1.5).up(3, 8, 4, '#').spikes(0, 1).up(4, 15, 3).spider(-2, 5.4, 5, 1.8).up(3, 20, 3, '#').spikes(0, 1).up(3, 14, 2, 'c').up(3, 8, 3).bar(3.6, 1, 2, 1.7).up(4, 14, 3).letter(1.5).up(3, 20, 3).flag(1.5);
     b.vault('heavy');
     b.up(4, 13, 4, '.').sw(1, 5, 4.8, 2.2).up(3, 4, 4, '#').spikes(0, 1).up(3, 10, 2, 'c').up(3, 15, 2, 'c').up(3, 20, 3, '#').spikes(2, 1).letter(1, 4).up(3, 14, 3, 'b', { period: 1.7 }).up(3, 4, 8, '#').goal(2);
   });
@@ -124,16 +124,16 @@
   /* 6-9. Everything at once, and a long way to fall. */
   registerLevel('black-spire', { name: 'THE BLACK SPIRE', biome: 'grave', w: 28, h: 'tall', sky: 'storm' }, (b) => {
     b.tower();
-    b.e('skeleton', 13).up(4, 6, 4, '#').spikes(0, 1).up(4, 13, 3, 'b', { period: 2 }).up(4, 19, 4).ghost(-6, 4, 13).up(4, 13, 2, 'c').up(4, 7, 3, '#').spikes(0, 1).letter(1.8, 4).up(4, 2, 3).spring(1.4).wallspikes(3.6, 8, 3).up(7, 9, 3).crush(5, 6, 6, 1.7).up(3, 16, 3, '#').spikes(0, 1).up(4, 21, 4).flag(2);
+    b.e('skeleton', 13).up(4, 6, 4, '#').spikes(0, 1).up(4, 13, 3, 'b', { period: 2 }).up(4, 19, 4).ghost(-6, 4, 13).up(4, 13, 2, 'c').up(4, 7, 3, '#').spikes(0, 1).letter(1.8, 4).up(4, 2, 3).spring(1.4).up(7, 9, 3).crush(5, 6, 6, 1.7).up(3, 16, 3, '#').spikes(0, 1).up(4, 21, 4).flag(2);
     b.vault('gallery');
     b.up(4, 13, 4, '.').orb(1.6, 0, 4, 3.2).orb(1.6, 0, 4, 3.2, 0.5).bar(1.6, 0, 3, -2).up(4, 5, 3).e('skeleton', 1.5).up(4, 11, 2, 'c').ghost(5, 3, 13).up(4, 16, 2, 'c').up(4, 21, 3, '#').spikes(2, 1).letter(1, 4).up(4, 14, 3, 'b', { period: 1.8 }).up(4, 8, 3, 'b', { period: 1.8, phase: 0.5 }).up(4, 2, 4).flag(2);
     b.vault('airlock').up(4, 2, 4);
-    b.barrel(6, 2, 45, 5, { aims: [90, 45, 0, 45], beat: 0.36 }).barrel(12, 7.4, 90, 6, { ax: 5, period: 2.2 }).barrel(14, 15, 135, 5, { aims: [0, 45, 90, 135], beat: 0.36 }).up(21, 4, 4, '#').spikes(3, 1).letter(1, 4.2).up(4, 11, 3).ghost(6, 4, 14).up(4, 17, 3, '#').spikes(0, 1).up(4, 21, 3).flag(1.6);
+    b.barrel(6, 2, 45, 5, { aims: [90, 45, 0, 45], beat: 0.36 }).barrel(12, 7.4, 90, 8, { ax: 3, period: 2.4 }).barrel(14, 15, 135, 10, { aims: [0, 45, 90, 135], beat: 0.36 }).up(21, 3, 5, '#').letter(2, 4.2).up(4, 11, 3).ghost(6, 4, 14).up(4, 17, 3, '#').spikes(0, 1).up(4, 21, 3).flag(1.6);
     b.up(4, 14, 4, '.').sw(1, 6, 5.6, 2.2).bar(5, 2, 2, 1.6).up(3, 5, 4, '#').spikes(0, 1).letter(3, 4).up(4, 11, 2, 'c').spider(3.4, 5.4, 5, 1.7).up(4, 16, 2, 'c').up(4, 21, 3).up(4, 15, 3, 'b', { period: 1.7 }).up(4, 9, 3, 'b', { period: 1.7, phase: 0.5 }).letter(1.5).up(4, 2, 5, '#').spikes(4, 1).up(4, 9, 8, '#').goal(5.6);
   });
 
   /* 6-10. Boss */
   registerLevel('throne-of-bones', { name: 'THRONE OF BONES', biome: 'castle', boss: 'COUNT BOO-RIS' }, (b) => {
-    b.arena('count', 27).crate(9).crate(18).pl(3, 4, 4).pl(20, 4, 4).heart(13.5, 1);
+    b.arena('count', 27).crate(9).crate(18).pl(3, 4, 4).pl(20, 4, 4);
   });
 })(typeof window !== 'undefined' ? window : globalThis);

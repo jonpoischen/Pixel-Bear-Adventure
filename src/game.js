@@ -13,6 +13,7 @@
 
   // How far the top of each plant leans in the wind, in pixels. Trees with a
   // trunk of their own move only their crown.
+  const FLAME = { torch: [9, 26], candle: [9, 17] }; // height of the flame, reach of its light
   const SWAY = { flower: 1, tulip: 1, tuft: 1, hibiscus: 1, duskflower: 1, tuftdusk: 1, snowtuft: 1, seaweed: 1.6, fern: 1.3, gravetuft: 1, sandtuft: 1, spaceflower: 1.2, coral: 0.8,
     palm: 3, pine: 2, bigpine: 2.6, deadtree: 1.6, bush: 1, orangebush: 1, snowbush: 0.8, drybush: 1.2, cactus: 0.8, smallcactus: 0.7, antenna: 0.8 };
 
@@ -83,14 +84,14 @@
       this.decor = this.level.decor.slice().sort((a, b) => (order[a.kind] ?? 4) - (order[b.kind] ?? 4));
       if (this.biome.hang) this.hangRock();
       this.posts = PBA.LabView.posts(this.level);
-      for (const e of this.level.enemies) if (e.type === 'crusher' || e.type === 'spider') e.hang = this.roofOver(e.x, e.y - (e.type === 'crusher' ? 31 : 12));
+      for (const e of this.level.enemies) if (e.type === 'spider') e.hang = this.roofOver(e.x, e.y - 12);
       this.stage = new PBA.Stage(this.level, S, this.biome, this.terrain);
       this.water = this.stage.pools(PBA.TILES.WATER);
       // Tall levels rest on their floor; the sky slides by slowly on the climb.
       const L = this.level, rise = L.pxH - VH;
       this.sky = L.tall ? { rest: rise, k: Math.min(1, 420 / Math.max(1, rise)) } : { rest: this.camera.stay ?? REST_CAM_Y, k: 1 };
     }
-    /** Where a chain or thread that starts at (x, y) is fastened; 0 is out of sight. */
+    /** Where a thread that starts at (x, y) is fastened; 0 is out of sight. */
     roofOver(x, y) {
       const tx = Math.floor(x / T);
       let ty = Math.floor(y / T);
@@ -244,6 +245,7 @@
         else if (this.state === 'fall') { if (this.t - this.fallT > 6 || ((esc || input.queue.includes('enter') || input.queue.includes('space')) && this.t - this.fallT > 0.6)) this.fadeTo(() => this.toMap(this.save.data.at)); }
         else if (this.state === 'ending') { this.ending.t += dt; if (this.ending.t > 2 && (esc || input.queue.includes('enter') || input.queue.includes('space') || input.pointer.clicked)) this.fadeTo(() => this.toMap(this.map.at)); }
         else if (this.menus[this.state]) this.menus[this.state].handle(input, this.sound);
+        if (this.state === 'title' && input.typed.endsWith('bear')) { input.typed = ''; this.save.openAll(); this.starT = this.t; this.sound.play('unlock'); this.sound.play('ufo'); } // for play-testing
       }
       input.queue.length = 0;
       input.pointer.moved = input.pointer.clicked = false;
@@ -330,6 +332,11 @@
         case 'charged': S.play('charged'); P.burst(d.x, d.y - d.h / 2, 12, 80, ['#c79af0', PAL.W], 0); break;
         case 'rune': S.play('rune'); P.burst(d.x, d.y, 14, 80, ['#c79af0', PAL.r], 0); break;
         case 'bull': S.play('bull'); this.fx.freeze = 0.05; this.camera.shake = Math.max(this.camera.shake, 0.14); P.burst(d.x, d.y, 20, 130, [PAL.R, PAL.r, PAL.Y]); P.text(d.x, d.y - 16, 'BULLSEYE!'); break;
+        case 'bullWrong': S.play('knock'); S.play('forceMiss'); P.burst(d.x, d.y, 10, 70, [PAL.s, PAL.R]); P.text(d.x, d.y - 16, 'WRONG ORDER!'); break;
+        case 'flop': if (Math.abs(d.x - this.camera.x - VW / 2) < VW * 0.6) { S.play('step'); P.dust(d.x, d.y, 2, 14); } break;
+        case 'flipped': S.play('thump'); P.dust(d.x, d.y, 6, 30); break;
+        case 'upright': S.play('step'); P.dust(d.x, d.y, 4, 20); break;
+        case 'latch': S.play('plate'); P.sparkle(d.x, d.y - 44, 4); break;
         case 'smash': S.play('smash'); this.fx.freeze = 0.07; this.camera.shake = 0.32; P.burst(d.x, d.y, 34, 180, [PAL.l, PAL.c, PAL.r, PAL.D]); P.dust(d.x, d.y + 20, 8, 40); break;
         case 'bonk': S.play('smash'); this.fx.freeze = 0.05; this.camera.shake = 0.25; P.text(d.x, d.y - 26, 'BONK!'); break;
         case 'splinter': S.play('crumble'); P.burst(d.x, d.y - 8, 18, 140, [PAL.D, PAL.E, PAL.O]); break;
@@ -433,7 +440,22 @@
         PBA.drawSprite(g, S[d.kind + 'Trunk'], 0, x, y);
         PBA.drawSprite(g, S[d.kind], 0, x + Math.round(wind * 0.8), y);
       } else if (SWAY[d.kind]) this.leanSprite(S[d.kind], x, y, SWAY[d.kind] * gale, t * Math.sqrt(gale) * (S[d.kind].fh > 30 ? 1.3 : 2.1) + d.x * 0.2, d.kind === 'palm');
+      else if (FLAME[d.kind]) this.flame(d, x, y + 1, t);
       else PBA.drawSprite(g, S[d.kind], 0, x, y + (S[d.kind].ay > 2 ? 1 : 0));
+    }
+    /** A living flame: it jumps from shape to shape, its light breathes on the
+     *  wall behind it, and now and then a spark gets away. */
+    flame(d, x, y, t) {
+      const g = this.g, S = this.sprites[d.kind], [up, r] = FLAME[d.kind], k = d.x * 0.37, beat = Math.floor(t * 9 + k), fy = Math.round(y - up);
+      const glow = 1 + Math.sin(t * 7.3 + k) * 0.09 + Math.sin(t * 13.1 + k * 3) * 0.07 + (PBA.hash(beat, Math.floor(k)) - 0.5) * 0.16;
+      for (const [size, a, c] of [[r, 0.09, PAL.A], [r * 0.66, 0.12, PAL.A], [r * 0.36, 0.17, PAL.Y]]) {
+        const R = Math.round(size * glow); g.globalAlpha = a; g.fillStyle = c;
+        for (let j = -R; j <= R; j += 2) { const w = Math.round(Math.sqrt(R * R - j * j) / 2) * 2; g.fillRect(Math.round(x) - w, fy + j, w * 2, 2); }
+      }
+      g.globalAlpha = 1;
+      PBA.drawSprite(g, S, Math.floor(PBA.hash(beat, Math.floor(k) + 5) * 4) & 3, x, y, (beat >> 2) & 1);
+      const u = (t * 0.6 + k) % 1;
+      if (PBA.hash(Math.floor(t * 0.6 + k), Math.floor(k)) < 0.5 && u < 0.8) { g.fillStyle = u < 0.4 ? PAL.Y : PAL.A; g.fillRect(Math.round(x + Math.sin(u * 9 + k) * 3), Math.round(fy - 4 - u * 16), 1, 1); }
     }
     /** Bends a plant: the foot stays planted and every row above leans a little
      *  more, in whole pixels. Palm fronds also lift and dip at their tips. */
@@ -464,6 +486,7 @@
       PBA.drawBackground(g, this.bg, cx, (cy - this.sky.rest) * this.sky.k, t);
       if (!this.bg.rock) this.ambience.sky(g, cx, (cy - this.sky.rest) * this.sky.k, t);
       st.drawBack(g, cx, cy);
+      this.ambience.haunt(g, cx, cy, t);
 
       this.drawWaterBack(cx, cy);
       st.drawPortals(g, cx, cy, t);
@@ -523,10 +546,13 @@
     drawEnemy(e, cx, cy) {
       const g = this.g, S = this.sprites[e.type === 'guard' ? 'alien' : e.type], x = e.x - cx, y = e.y - cy;
       if (e.off || e.wrecked || y < -60 || y > VH + 60) return;
-      if (!e.dead) { // threads, chains and trails
-        if (e.type === 'spider') { g.fillStyle = PAL.r; const top = Math.max(0, Math.round((e.def.hang ?? e.def.y - 60) - cy)); g.fillRect(Math.round(x), top, 1, Math.max(0, Math.round(y) - 14 - top)); }
-        if (e.type === 'crusher') for (let k = Math.round(y) - 38; k > Math.max(-8, (e.def.hang ?? e.def.y - 46) - cy - 3); k -= 6) { g.fillStyle = PAL.f; g.fillRect(Math.round(x) - 3, k, 6, 6); g.fillStyle = PAL.s; g.fillRect(Math.round(x) - 1, k + 1, 2, 4); }
+      if (!e.dead) { // threads and trails
+        if (e.type === 'spider' && !e.def.walks) { g.fillStyle = PAL.r; const top = Math.max(0, Math.round((e.def.hang ?? e.def.y - 60) - cy)); g.fillRect(Math.round(x), top, 1, Math.max(0, Math.round(y) - 14 - top)); }
         if (e.type === 'meteor') for (let k = 1; k < 7; k++) { const d = e.def, n = Math.hypot(d.slide, d.drop), s = Math.max(1, 9 - k); g.fillStyle = k < 3 ? PAL.H : k < 5 ? PAL.A : PAL.Q; g.fillRect(Math.round(x - (d.slide / n) * k * 5 - s / 2 + Math.sin(e.t * 40 + k)), Math.round(y - 7 - (d.drop / n) * k * 5 - s / 2), s, s); }
+        if (e.flip > 0) { // on its back, legs in the air, then rocking to get up
+          const rock = e.flip < 1.3 ? Math.sin(e.flip * 34) * (1.6 - e.flip * 0.6) : 0;
+          PBA.drawSprite(g, S, PBA.frameAt(S, 'belly', this.fx.t * (e.flip < 1.3 ? 2 : 1)), x + Math.round(rock), y - (Math.abs(rock) > 1 ? 1 : 0), e.dir < 0); return;
+        }
         const shiver = (e.type === 'crusher' || e.type === 'loose') && e.mode === 1 ? Math.round(Math.sin(e.t * 70)) : 0;
         if (e.type === 'ghost' && !e.mode) g.globalAlpha = 0.72;
         if (shiver || g.globalAlpha < 1) { PBA.drawSprite(g, S, PBA.frameAt(S, S.anims['m' + e.mode] ? 'm' + e.mode : 'walk', e.t), x + shiver, y, e.dir < 0); g.globalAlpha = 1; return; }
@@ -642,7 +668,7 @@
       const g = this.g, beat = Math.floor(t * 2.4) % 2 === 0;
       const layout = { move: [['<', beat], ['>', !beat]], jump: [['W', beat], ['^', beat]], double: [['W', beat], ['^', beat], 'X2'], swim: [['^', beat], 'SWIM UP'], ice: ['SLIPPERY!'], spiky: ['DO NOT BOP!'], stomp: null,
         force: [['SPACE', beat], 'GRAB, THEN THROW'], crate: ['STAND ON IT:', ['DOWN'], '+', ['SPACE', beat]], shots: [['SPACE', beat], 'TURNS SHOTS ROUND'], plate: ['NEEDS A WEIGHT'], grab: ['GRAB THE CRUSHERS!'], two: ['TWO PLATES, ONE DOOR'],
-        charge: ['HOLD', ['SPACE', beat], 'LET GO: BIG THROW!'], rune: [['SPACE', beat], 'THEN RUN!'], gem: ['BRING THE GEM TO ITS STAND'], bossy: ['THROW THE BOXES AT HIM!'], chase: ['THROW IT BACK AT IT!'],
+        charge: ['HOLD', ['SPACE', beat], 'LET GO: BIG THROW!'], rune: [['SPACE', beat], 'THEN RUN!'], gem: ['FIND THE GEM', 'BRING IT TO ITS STAND'], bossy: ['THROW THE BOXES AT HIM!'], chase: ['THROW IT BACK AT IT!'],
         barrel: [['^', beat], 'FIRE!'], sand: ['KEEP HOPPING!'], wind: ['WAIT FOR A LULL'], ghost: ['FACE THEM!'], moon: ['MOON JUMPS!'] }[h.kind];
       let x0 = Math.round(h.x - cx);
       const y = Math.max(4, Math.round(h.y - cy - 40));
@@ -699,6 +725,7 @@
         g.drawImage(this.logo, (VW - this.logo.width) >> 1, 14 + Math.round(Math.sin(t * 1.6)));
         PBA.panel(g, VW / 2 - 58, 84, 116, 14 + this.menus.title.items.length * 14);
         this.menus.title.draw(g, dt);
+        this.drawStar(t - this.starT);
       } else {
         PBA.panel(g, VW / 2 - 104, 24, 208, 162);
         PBA.text(g, 'CONTROLS', VW / 2, 37, { color: PAL.r, outline: PAL.f, align: 'center' });
@@ -712,6 +739,26 @@
         PBA.text(g, 'HOLD SPACE: BIG THROW', VW / 2, 143, { color: PAL.H, outline: PAL.f, align: 'center' });
         PBA.text(g, 'DOWN AND SPACE: PUT IT DOWN', VW / 2, 155, { color: PAL.H, outline: PAL.f, align: 'center' });
         this.menus.controls.draw(g, dt);
+      }
+    }
+
+    /** A shooting star, for those who know the word. */
+    drawStar(u) {
+      if (!(u >= 0 && u < 5.5)) return;
+      const g = this.g, at = (k) => [VW + 20 - k * (VW + 150), 6 + k * 92 - Math.sin(k * 3) * 14], n = u / 1.25;
+      for (let i = 90; i >= 0; i--) { // the tail thins out and breaks into sparks
+        const k = n - i * 0.0055; if (k < 0 || k > 1.4) continue;
+        const [x, y] = at(k), f = 1 - i / 90, s = i < 4 ? 5 - i : Math.max(1, Math.round(f * 4)), wob = i > 30 ? (PBA.hash(i, Math.floor(u * 20)) - 0.5) * i * 0.14 : 0;
+        if (i > 45 && PBA.hash(i, Math.floor(u * 24)) < 0.45) continue;
+        g.globalAlpha = 0.25 + f * 0.75; g.fillStyle = i < 14 ? '#fffff8' : i < 40 ? PAL.H : i < 66 ? PAL.Y : PAL.A; g.fillRect(Math.round(x - s / 2), Math.round(y - s / 2 + wob), s + 1, s);
+      }
+      g.globalAlpha = 1;
+      const [hx, hy] = at(n);
+      if (n < 1.2) { const b = 6 + (Math.floor(u * 30) & 1) * 3; g.fillStyle = '#fffff8'; g.fillRect(Math.round(hx - b), Math.round(hy), b * 2 + 1, 1); g.fillRect(Math.round(hx), Math.round(hy - b), 1, b * 2 + 1); }
+      if (u > 0.7 && (u < 4.6 || Math.floor(u * 12) & 1)) {
+        const pop = Math.min(1, (u - 0.7) / 0.2), w = Math.round(132 * pop);
+        PBA.panel(g, (VW - w) >> 1, 186, w, 20);
+        if (pop === 1) PBA.text(g, 'LEVELS UNLOCKED!', VW / 2, 193, { color: Math.floor(u * 6) & 1 ? PAL.Y : PAL.r, outline: PAL.f, align: 'center' });
       }
     }
 

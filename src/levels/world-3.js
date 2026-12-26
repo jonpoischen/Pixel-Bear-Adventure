@@ -10,13 +10,13 @@
     b.run(5, 14).spikes(4, 1).run(5, 11).spikes(4, 1).letter(2, 4.4).gap(6).run(3, 12).spikes(2, 1).gap(6);
     b.run(12, 17).e('hedgehog', 5).spikes(1, 1).flag(3.5);
     b.fork((t) => {
-      t.run(6, 17).e('hedgehog', 3).gap(5).run(3, 15).spikes(2, 1).gap(6).run(3, 14).spikes(0, 1).gap(5).run(8, 16).e('hedgehog', 3).e('hedgehog', 6).letter(4.5, 4.4).trench(6, 2).bar(3, 1.4, 2, 2);
+      t.run(6, 17).e('hedgehog', 3).gap(5).run(4, 15).gap(5).run(4, 14).gap(5).run(8, 16).e('hedgehog', 6).letter(4.5, 4.4).trench(6, 2).bar(3, 1.4, 2, 2);
     }, (t) => {
       t.run(8, 31).spikes(3, 3).loose(6, 10.4, 10.4).run(6, 28).e('hedgehog', 3).trench(6, 3).cr(2, 0).run(10, 30).spikes(2, 2).spikes(6, 2).bat(5, 9).letter(5, 4.6).trench(8, 3).mv(0, 1, 5, 0, 2.8).loose(4, 9.4, 11);
     });
     b.run(9, 17).flag(3);
     b.pz('mail');
-    b.gap(5).run(4, 15).spikes(0, 1).spikes(3, 1).gap(6).run(4, 14).spikes(0, 1).spikes(3, 1).letter(2, 4.4).gap(6).run(4, 12).spikes(3, 1);
+    b.gap(5).run(6, 15).spikes(3, 1).gap(5).run(6, 15).letter(3, 4.4).gap(5).run(6, 15).spikes(3, 1);
     b.pz('dash');
     b.gap(13).cr(1.4, 0, 3, 4.2).buzz(3.8, 1.8, 0, 1, 1.8).buzz(8, 1.8, 0, 1, 1.8, 0.5);
     b.run(12, 15).e('hedgehog', 4).spikes(6, 2).e('hedgehog', 10).run(5, 12).spikes(2, 1).letter(0.8, 4.6).gap(7);
@@ -28,7 +28,7 @@
     b.tower();
     b.e('hedgehog', 12).up(3, 5, 5).bat(6, 6).up(3, 11, 4).up(3, 17, 4).e('hedgehog', 2).up(3, 12, 2, 'c').up(3, 6, 4, '#').spikes(3, 1).letter(1).bat(4, 6).up(3, 2, 3).up(3, 8, 2, 'c').up(3, 13, 4).spikes(0, 1).up(3, 19, 4).flag(2);
     b.vault('target');
-    b.up(3, 13, 4, '#').spikes(0, 1).up(3, 8, 2, 'c').bat(3, 6).up(3, 3, 3, '#').up(5, 8, 3).up(3, 13, 3).bat(4, 5).up(2, 18, 3).spring(1.4).up(7, 12, 3).letter(1.5).bat(-2, 5).bat(5, 5).up(3, 6, 4, '#').spikes(0, 1).spikes(3, 1).up(3, 12, 3);
+    b.up(3, 13, 4, '#').spikes(0, 1).up(3, 8, 2, 'c').bat(3, 6).up(3, 3, 3, '#').up(5, 8, 3).up(3, 13, 3).bat(4, 5).up(2, 18, 3).spring(1.4).up(7, 12, 3).letter(1.5).bat(-2, 5).bat(5, 5).up(3, 6, 4, '#').spikes(0, 1).up(3, 12, 3);
     b.up(3, 17, 2, 'c').up(3, 21, 3).flag(1.5).up(3, 15, 3, '#').spikes(0, 1).up(3, 9, 3, 'b', { period: 2.6 }).bat(-3, 5).up(3, 14, 3, 'b', { period: 2.6, phase: 0.5 }).up(3, 19, 4).e('hedgehog', 2).letter(3, 4.4).up(3, 13, 2, 'c').up(3, 8, 2, 'c').up(3, 3, 3).flag(1.5);
     b.vault('snapshot');
     b.up(2, 9, 4, '.').sw(2, 5, 5, 2.8).up(3, 16, 4, '#').spikes(3, 1).bat(1, 6).up(3, 21, 3).up(3, 16, 2, 'c').up(3, 10, 4).e('hedgehog', 2).letter(0.6, 4.2).up(3, 5, 3).bat(4, 6).up(3, 10, 2, 'c').up(3, 14, 3).up(3, 6, 6, '#').goal(2).letter(5, 3);
@@ -84,14 +84,14 @@
     const door = (dx, k, n, tx, hue, up = 0, tu = 0) => b.portal(dx, up, col[k] + tx, rows[n] - tu, hue);
     // Every room is a test; its far door leads to the next. Wrong doors cost you.
     room('a', 1).spikes(6, 3).e('hedgehog', 11); door(12.6, 'c', 1, 1.4, 0);
-    room('c', 1).spikes(3, 2).crush(7, 8.8, 8.8, 2).pl(1, 3, 2).pl(6, 5.0, 2).letter(9.4, 6); door(9.6, 'b', 2, 1.4, 1);
-    room('b', 2).spikes(3, 7).bk(3, 1.4, 2, { period: 2.4 }).bk(7, 2.4, 2, { period: 2.4, phase: 0.5 }).bat(6, 8.2).letter(6, 5.4); door(11.6, 'a', 3, 1.4, 2);
-    room('a', 3).lock('weight', 0, 11).flag(0.7); door(12.4, 'c', 3, 1.4, 0);
-    room('c', 3).spikes(2.0, 8).cr(3, 1.4).cr(6.4, 2.8); b.buzz(5.6, 3.6, 0.6, 1.4, 1.8); door(9.8, 'b', 4, 1.4, 1);
-    room('b', 4).turret(12, 0.2, -1, 1.6).turret(12, 2, -1, 1.6, 0.5).spikes(5, 1).spikes(8, 1).pl(9, 4, 3).letter(4, 4.6); door(10.6, 'a', 5, 1.4, 2, 5);
-    room('a', 5).lock('crack', 0, 11).flag(0.7); door(12.6, 'a', 2, 1.4, 0);
-    room('a', 2).spikes(3, 9).orb(7.4, 3, 3, 3.6).orb(7.4, 3, 3, 3.6, 0.5).letter(7.4, 7.4); door(12.8, 'c', 5, 1.4, 1);
-    room('c', 5).spikes(3, 1).spikes(6, 1).bat(5, 6).letter(8, 4).goal(9);
+    room('c', 1).spikes(4, 1).crush(7, 8.8, 8.8, 2).pl(1, 3, 2).pl(6, 5.0, 2).letter(9.4, 6); door(9.6, 'b', 2, 1.4, 1);
+    room('b', 2).spikes(5, 5).bk(3.6, 1.4, 2, { period: 2.4 }).bk(7, 2.4, 2, { period: 2.4, phase: 0.5 }).bat(6, 8.2).letter(6, 5.4); door(11.6, 'a', 3, 1.4, 2);
+    room('a', 3).lock('weight', 0, 11).flag(4.2); door(12.4, 'c', 3, 1.4, 0);
+    room('c', 3).spikes(5, 3).cr(4, 1.4).cr(6.4, 2.8); b.buzz(8.4, 5.4, 0.4, 1.4, 1.8); door(9.8, 'b', 4, 1.4, 1);
+    room('b', 4).turret(12, 0.2, -1, 1.6).turret(12, 2, -1, 1.6, 0.5).bl(3, 3, 1, 3).spikes(7, 1).pl(9, 4, 3).letter(3.5, 5); door(10.6, 'a', 5, 1.4, 2, 5);
+    room('a', 5).lock('crack', 0, 11).flag(5); door(12.6, 'a', 2, 1.4, 0);
+    room('a', 2).spikes(5, 6).orb(7.4, 3, 3, 3.6).orb(7.4, 3, 3, 3.6, 0.5).letter(7.4, 7.4); door(12.8, 'c', 5, 1.4, 1);
+    room('c', 5).spikes(5, 1).bat(5, 6).letter(8, 4).goal(9);
     // Decoys: the way back to the start.
     room('b', 1).spikes(2, 9); room('b', 3).spikes(2, 9); room('b', 5).spikes(2, 9); room('c', 2).spikes(1, 9); room('c', 4).spikes(1, 9); room('a', 4).spikes(1, 12);
   });
@@ -109,7 +109,7 @@
     b.run(9, 17).flag(4).spikes(7, 1);
     b.pz('tag');
     b.gap(24).cr(1, 0, 2, 4.2, 1).cr(9.4, 3).cr(13.6, 4, 2, 4.4, -1.4).crush(10.4, 9, 5.8, 2.4).bar(19.6, 1.4, 3, 2.2).letter(14.6, 6.4);
-    b.run(6, 15).e('hedgehog', 3).gap(8).cr(3, 0.4).run(4, 13).spikes(0, 1).spikes(3, 1).gap(9).cr(3.4, 1);
+    b.run(6, 15).e('hedgehog', 3).gap(8).cr(3, 0.4).run(4, 13).spikes(3, 1).gap(9).cr(3.4, 1);
     b.run(8, 16).flag(3).spikes(6, 1);
     b.pz('pair');
     b.gap(30).cr(1, 0, 3, 4, 1).fly('bird', 9, 7, -6, 8).cr(13, 1.4).cr(17, 2.6).cr(21, 1.4).cr(25.4, 0.4).buzz(16.2, 4.4, 0, 1.6, 1.8).buzz(24.4, 3.4, 0, 1.6, 1.8, 0.5).letter(17.8, 4.6);
@@ -123,7 +123,7 @@
     b.gap(30).barrel(2.5, 1.6, 45, 5, { aims: [45, 90, 135, 90], beat: 0.4 }).barrel(8, 7, 0, 6, { aims: [0, 45, 90, 45], beat: 0.4 }).barrel(17, 7, -45, 6, { aims: [-45, -90, -135, -90], beat: 0.4 }).barrel(23, 1, 45, 5, { aims: [45, 0, -45, 0], beat: 0.4 }).letter(20, 4);
     b.run(7, 15).e('hedgehog', 4).flag(1.6);
     b.pz('herd');
-    b.gap(34).barrel(2, 2, 90, 7, { ax: 6, period: 2.8 }).barrel(8, 11, 0, 7, { ay: -2, period: 2 }).buzz(12, 11, 0, 2.6, 1.8).barrel(17.5, 11, -90, 9, { aims: [-90, 0, 90, 180], beat: 0.35 }).crush(17.5, 7.2, 0.1, 2).letter(17.5, 5).barrel(17.5, -0.6, 45, 5, { ax: 3, period: 2.4 }).barrel(26, 4.4, 0, 9, { ay: 4, period: 2.6 }).via(26, 4, 1);
+    b.gap(34).barrel(2, 2, 90, 7, { ax: 6, period: 2.8 }).barrel(8, 11, 0, 7, { ay: -2, period: 2 }).buzz(12, 11, 0, 2.6, 1.8).barrel(17.5, 11, -90, 9, { aims: [-90, 0, 90, 180], beat: 0.35 }).letter(17.5, 5).barrel(17.5, -0.6, 45, 5, { ax: 3, period: 2.4 }).barrel(26, 4.4, 0, 9, { ay: 4, period: 2.6 }).via(26, 4, 1);
     b.run(6, 14).spikes(4, 1).gap(5).run(8, 16).flag(2).e('hedgehog', 6);
     b.pz('loft');
     b.gap(44).barrel(2, 3, 45, 4, { auto: true }).barrel(6.4, 7.4, -45, 7, { auto: true }).barrel(13, 0.8, 90, 7, { auto: true }).letter(13, 5).barrel(13, 9.8, 0, 6, { aims: [180, 90, 0, -90], beat: 0.35 }).buzz(17, 9.8, 0.4, 1.8, 1.6).barrel(22, 9.8, 0, 6, { ay: 7, period: 2.6 }).barrel(31.6, 5, 45, 6, { aims: [45, -45], beat: 0.6 }).barrel(37, 10.4, -45, 9, { auto: true }).letter(34.4, 7.8);
@@ -147,6 +147,6 @@
 
   /* 3-10. Boss */
   registerLevel('baron-hoot', { name: 'THE OLD OAK', biome: 'dusk', boss: 'BARON HOOT' }, (b) => {
-    b.arena('hoot', 27).crate(9).crate(18).pl(4, 4, 4).pl(19, 4, 4).heart(13.5, 1);
+    b.arena('hoot', 27).crate(9).crate(18).pl(4, 4, 4).pl(19, 4, 4);
   });
 })(typeof window !== 'undefined' ? window : globalThis);

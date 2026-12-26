@@ -46,6 +46,10 @@
   const hedgehog = (step) => pad(18, 13, [
     '....S.S.S.S.......', '...SfSfSfSfS......', '..SfDfDfDfDfSf....', '.SfDkDkDkDkDfff...', '.fDkDkDkDkDkCCCf..', 'SfkDkDkDkDkCCfCCf.', 'fDkDkDkDkDkCCCCCff', 'SfDkDkDkDkDCCCCCCf', '.fkkkkkkkkCCCCCff.', '..ffffffffffffff..',
   ], 0, 1).put(step ? ['..fDf......fDf....'] : ['....fDf..fDf......'], 0, 11);
+  /* The same fellow the wrong way up: soft belly, four feet waving. */
+  const ontoBack = (step) => pad(18, 13, [
+    step ? '...fDf......fDf...' : '....fDf...fDf.....', step ? '....fDf....fDf....' : '....fDf...fDf.....', '..fffffffffffffff.', '.fkCCCCCCCCCCCCCCf', 'SfDCCCCcCCCcCCCCff', 'fDkDcCCCCCCCCCCCf.', 'SfkDkccccccCCfCCf.', '.fDkDkDkDkDkCCCf..', '.SfDkDkDkDkDfff...', '..SfDfDfDfDfSf....', '...SfSfSfSfS......', '....S.S.S.S.......',
+  ], 0, 1);
   const BAT = [[
     '.....ff..ff.......', '.....fUffUf.......', '....fUUUUUUf......', '....fuUUUUuf......', '....fuuUUuuf......', '....fuUUUUuf......', '....fUfUUfUf......', '....fUUUUUUf......', '.....fUffUf.......', '......f..f........',
   ], [
@@ -236,7 +240,7 @@
     const S = {}, two = (fps) => ({ walk: { frames: [0, 1], fps } });
     S.bird = sheet(BIRD.map((r) => pad(18, 16, r, 0, 2)), { ax: 9, ay: 15, anims: { walk: { frames: [0, 1], fps: 8 }, m1: { frames: [1], fps: 1 } } });
     S.crab = sheet([crab(0), crab(1), crab(0, true), crab(1, true)], { ax: 9, ay: 14, anims: { walk: { frames: [0, 1], fps: 12 }, m1: { frames: [2, 3], fps: 5 } } });
-    S.hedgehog = sheet([hedgehog(0), hedgehog(1)], { ax: 9, ay: 12, anims: two(6) });
+    S.hedgehog = sheet([hedgehog(0), hedgehog(1), ontoBack(0), ontoBack(1)], { ax: 9, ay: 12, anims: Object.assign({ belly: { frames: [2, 3], fps: 7 } }, two(6)) });
     S.bat = sheet(BAT.map((r, i) => pad(18, 13, r, 0, i ? 3 : 1)), { ax: 8, ay: 12, anims: { walk: { frames: [0], fps: 1 }, m1: { frames: [1, 2], fps: 11 }, m2: { frames: [1, 2], fps: 11 } } });
     S.frog = sheet(FROG.map((r) => pad(16, 12, r, 0, 12 - r.length)), { ax: 7, ay: 12, anims: { walk: { frames: [0], fps: 1 }, m1: { frames: [1], fps: 1 } } });
     S.monkey = sheet([monkey(false), monkey(true)], { ax: 8, ay: 22, anims: { walk: { frames: [0], fps: 1 }, m1: { frames: [1], fps: 1 } } });

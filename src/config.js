@@ -68,8 +68,8 @@
     stompBounce: 235,
     stompBounceHeld: 320,
     springSpeed: 440,
-    iceAccel: 380, // slippery ground: slow to start...
-    iceDecel: 190, // ...and slower to stop
+    iceAccel: 300, // slippery ground: slow to start...
+    iceDecel: 62, // ...and slower to stop
     swimSpeed: 78,
     swimAccel: 420,
     swimGravity: 330,

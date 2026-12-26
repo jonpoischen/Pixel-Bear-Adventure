@@ -54,7 +54,14 @@
     rows.forEach((w, i) => { box(g, x - w, y - 12 + i * 2 + (i ? 0 : 1), w * 2, i && i < 5 ? 2 : 1, c); });
     box(g, x - 3, y - 9, 2, 4, l); box(g, x - 1, y - 9, 2, 1, l);
   }
-  function bull(g, x, y, hit, t) {
+  function bull(g, x, y, hit, t, order, no) {
+    target(g, x, y, hit, t, no > 0);
+    if (!order) return;
+    box(g, x - 4, y - 6, 8, 12, 'f'); box(g, x - 5, y - 5, 10, 10, 'f'); box(g, x - 4, y - 5, 8, 10, hit ? 'N' : no > 0 ? 'S' : 'r');
+    PBA.text(g, String(order), x + 1, y - 3, { color: PAL.f, align: 'center' });
+  }
+  function target(g, x, y, hit, t, no) {
+    if (no) { box(g, x - 9, y - 7, 18, 14, 'f'); box(g, x - 7, y - 9, 14, 18, 'f'); box(g, x - 7, y - 7, 14, 14, Math.floor(t * 16) & 1 ? 'M' : 's'); return; }
     if (hit) { box(g, x - 9, y - 7, 18, 14, 'f'); box(g, x - 7, y - 9, 14, 18, 'f'); box(g, x - 7, y - 7, 14, 14, '#2f7a4c'); box(g, x - 4, y - 4, 8, 8, 'N'); box(g, x - 2, y - 2, 4, 4, 'r'); return; }
     const k = Math.sin(t * 4) > 0.6 ? 1 : 0;
     [[9, 'f'], [8, 'r'], [6, 'R'], [4, 'r'], [2 + k, 'R']].forEach(([n, c]) => { box(g, x - n, y - n + 2, n * 2, n * 2 - 4, c); box(g, x - n + 2, y - n, n * 2 - 4, n * 2, c); });
@@ -72,6 +79,7 @@
     const S = G.sprites[b.type === 'guard' ? 'alien' : b.type], spin = b.thrown > 0 && b.type !== 'turret' && b.type !== 'crusher' ? Math.floor((1.6 - b.thrown) * 11) % 4 : 0;
     return (g, x, y) => {
       g.save(); g.translate(Math.round(x), Math.round(y));
+      if (b.flop) { const lift = Math.sin(b.t * 22) * 0.35; g.translate(0, -5); g.rotate(b.type === 'leaper' ? (Math.PI / 2 + lift) * b.dir : lift); g.translate(0, b.type === 'leaper' ? 7 : 5); } // a fish out of water
       if (spin) { g.translate(0, -b.h / 2); g.rotate((spin * Math.PI / 2) * b.dir); g.translate(0, b.h / 2); }
       if (b.type === 'crate') crate(g, 0, 0, stuff(G)); else if (b.type === 'gem') gem(g, 0, 0, b.hue);
       else {
@@ -173,7 +181,7 @@
         if (!seen(x)) continue;
         box(g, x - w, y - 2, w * 2, 3, 'f'); if (!q.down) { box(g, x - w + 2, y - 5, w * 2 - 4, 4, 'f'); box(g, x - w + 3, y - 4, w * 2 - 6, 2, big ? 'A' : 'P'); if (big) for (let i = 0; i < 5; i++) box(g, x - 13 + i * 6, y - 4, 3, 2, 'f'); } else box(g, x - w + 3, y - 2, w * 2 - 6, 1, 'N');
       }
-      for (const o of F.targets) { const k = o.hit && o.t < 0.3 ? Math.sin(o.t * 60) * 2 : 0; if (seen(o.x - cx)) bull(g, Math.round(o.x - cx + k), Math.round(o.y - cy), o.hit, t); }
+      for (const o of F.targets) { const k = (o.hit && o.t < 0.3) || o.no > 0.2 ? Math.sin(o.t * 60) * 2 : 0; if (seen(o.x - cx)) bull(g, Math.round(o.x - cx + k), Math.round(o.y - cy), o.hit, t, o.def.order, o.no); }
       for (const o of F.runes) if (seen(o.x - cx)) {
         const paint = (q, a, b) => rune(q, a, b, Math.max(0, o.left) / o.def.time, M), x = Math.round(o.x - cx), y = Math.round(o.y - cy + (o.left > 0 ? 0 : Math.sin(t * 2.5) * 1.5));
         if (F.target === o || o.left > 0) glow(g, paint, x, y, F.target === o ? 0.6 : 0.9); else paint(g, x, y);

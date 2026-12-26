@@ -102,7 +102,12 @@
     /* Drifts up and down. Stings from every side: swim around it. */
     jelly: { w: 11, h: 12, flying: true, spiky: true, update(e) { const d = e.def; e.y = d.y + Math.sin((e.t / d.period) * Math.PI * 2) * d.ay; } },
     /* Prickly: jump over it, never on it. */
-    hedgehog: { w: 14, h: 10, spiky: true, update(e, dt, W) { walk(e, dt, W.level, 20); } },
+    hedgehog: {
+      w: 14, h: 10, spiky: true,
+      update(e, dt, W) { // tossed on its back it lies there, belly up, then rocks itself over
+        if (e.flip > 0) { e.flip -= dt; if (e.flip <= 0) { e.flip = 0; W.emit('upright', e); } } else walk(e, dt, W.level, 20);
+      },
+    },
     /* Hangs until you come close, flutters past, then goes home. */
     bat: {
       w: 12, h: 10, flying: true,
@@ -158,11 +163,13 @@
         }
       },
     },
-    /* Creeps up behind you through walls. Look at it and it hides its face. */
+    /* Creeps up behind you through walls. Look at it and it hides its face.
+     * Nothing beats it, but it gives up beyond its reach and keeps away from flags and puzzle rooms. */
     ghost: {
       w: 13, h: 14, flying: true, spiky: true,
       update(e, dt, W) {
-        const p = W.player, d = e.def, dx = p.x - e.x, dy = p.y - 1 - e.y, far = Math.hypot(p.x - d.x, p.y - d.y) > d.reach;
+        const p = W.player, d = e.def, dx = p.x - e.x, dy = p.y - 1 - e.y, room = W.level.puzzles.some((q) => p.x > q.x0 * T && p.x < (q.x0 + q.n) * T && p.y < q.y + 4 && p.y > q.y - 7 * T) || W.level.checkpoints.some((c) => Math.abs(p.x - c.x) < 40 && Math.abs(p.y - c.y) < 30);
+        const far = room || Math.hypot(p.x - d.x, p.y - d.y) > d.reach;
         const seen = p.face === (e.x < p.x ? -1 : 1);
         if (!far && !seen && p.state === 'play') {
           const n = Math.hypot(dx, dy) || 1;
@@ -176,7 +183,7 @@
     },
     skeleton: { w: 12, h: 17, throws: 'shinbone', update: thrower },
     /* Lowers itself on a thread and climbs back. */
-    spider: { w: 13, h: 11, flying: true, update(e) { const d = e.def; e.y = d.y + d.drop * (0.5 - 0.5 * Math.cos(Math.PI * 2 * (e.t0(e) / d.period + d.phase))); } },
+    spider: { w: 13, h: 11, flying: true, update(e, dt, W) { const d = e.def; if (d.walks) { walk(e, dt, W.level, 34); return; } e.y = d.y + d.drop * (0.5 - 0.5 * Math.cos(Math.PI * 2 * (e.t0(e) / d.period + d.phase))); } },
     /* Bounces along in high, floaty hops. */
     alien: {
       w: 13, h: 14,
@@ -315,13 +322,14 @@
       this.t = this.t00 = i * 0.37; // desynchronise neighbours
       this.mode = 0; this.s = 0; this.cool = 0; this.depth = 0;
       this.dead = false; this.deadT = 0;
+      this.flip = 0; this.flop = this.weak = false; this.nap = 0; // after a clumsy landing
       this.off = false; // out of the world for now: no touching, no drawing
       if (def.type === 'bee') s.update(this);
     }
     /** Shared clock without the per-enemy offset, for traps that keep time. */
     t0() { return this.t - this.t00; }
     get top() { return this.y - this.h; }
-    get spiky() { return !!ENEMIES[this.type].spiky; }
+    get spiky() { return !!ENEMIES[this.type].spiky && !(this.flip > 0); }
     update(dt, world) {
       this.py = this.y;
       if (this.dead) { this.deadT += dt; return; }

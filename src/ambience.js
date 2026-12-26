@@ -21,14 +21,14 @@
     snow: { far: ['geese'], tint: '#4f7ea6', near: { snowfly: 1.6 }, sit: 'robin' },
     aurora: { far: ['comet', 'geese'], tint: '#0c1024', near: { snowfly: 2 }, sit: null },
     desert: { far: ['circling', 'balloon'], tint: '#8a4a2c', near: { dragonfly: 1.2, butterfly: 0.6 }, sit: 'lizard' },
-    grave: { far: ['bats', 'comet'], tint: '#0f0c22', near: { firefly: 1.6, moth: 1.4, soul: 0.8 }, sit: 'crow' },
+    grave: { haunt: '#0f0c22', far: ['bats', 'comet', 'bats'], tint: '#0f0c22', near: { firefly: 1.6, moth: 1.4, soul: 0.8 }, sit: 'crow' },
     space: { far: ['comet', 'satellite', 'astronaut'], tint: '#d9d6ea', near: { spark: 1.6 }, sit: null },
     mossy: { far: [], near: { firefly: 2.6, moth: 0.8 }, sit: 'mouse' },
     tidecave: { far: [], near: { firefly: 1.4 }, sit: null },
     crystal: { far: [], near: { spark: 2.6, moth: 0.6 }, sit: 'mouse' },
     icecave: { far: [], near: { snowfly: 1.8 }, sit: null },
     pyramid: { far: [], near: { moth: 1.6 }, sit: 'lizard' },
-    castle: { far: [], near: { moth: 1.8, soul: 0.5 }, sit: 'mouse' },
+    castle: { haunt: '#0f0c1a', far: [], near: { moth: 1.8, soul: 0.5 }, sit: 'mouse' },
     station: { far: [], near: { spark: 1 }, sit: null },
   };
   const WINGS = [['#f4899b', '#fffff8'], ['#ffd23f', '#fff3a8'], ['#5fb8f0', '#dff4fb'], ['#f3852b', '#ffd694'], ['#c79af0', '#f0e0ff'], ['#fffff8', '#dcecee']];
@@ -39,6 +39,12 @@
     lizard: { pal: { b: '#6f9a4a', r: '#a8c46a', w: '#4a6a35', y: '#ffd23f', d: '#19140e' }, rows: [['.........', '.........', 'b....bbb.', '.bbrrrbdb', '..w...w..'], ['.........', '......bb.', 'bb...bbdb', '..brrrb..', '..w...w..'], ['.........', '.........', 'bb...bbb.', '..brrrbdb', '.w.....w.'], ['.........', '.........', '.b...bbb.', 'b.brrrbdb', '...w.w...']] },
     mouse: { pal: { b: '#8f8a9a', r: '#b5b0c0', w: '#f4899b', y: '#f4899b', d: '#19140e' }, rows: [['.........', '.........', '......bw.', '...bbbbdb', 'wwbrrrbb.', '...w..w..'], ['.........', '.........', '......bw.', '...bbbbbb', 'wwbrrrbb.', '...w..w..'], ['.........', '.........', '......bw.', '..bbbbbdb', 'wwbrrrbb.', '..w....w.'], ['.........', '.........', '......bw.', '..bbbbbdb', 'wwbrrrbb.', '....ww...']] },
   };
+
+  const BAT = [ // wings up, level, down
+    ['X.............X', 'XX...X...X...XX', '.XXX.XXXXX.XXX.', '..XXXXXXXXXXX..', '....XXXXXXX....', '......XXX......'],
+    ['...............', '.....X...X.....', '..XX.XXXXX.XX..', '.XXXXXXXXXXXXX.', 'XX..XXXXXXX..XX', '......XXX......'],
+    ['...............', '.....X...X.....', '.....XXXXX.....', '...XXXXXXXXX...', '..XXXXXXXXXXX..', '.XX.X.XXX.X.XX.', '.X...........X.'],
+  ];
 
   class Ambience {
     constructor(level, biome) {
@@ -123,6 +129,30 @@
       if (this.wet || this.kind === 'blizzard') return;
       this.life.far.forEach((f, i) => FAR[f](g, t + this.seed * 7, i, cx, rise, this.life.tint, this.seed));
       if (this.kind === 'comets') for (let i = 0; i < 4; i++) FAR.comet(g, t * 1.8 + i * 5.3, i + 3, cx, rise, '', this.seed + i);
+    }
+    /* The castle and its graves: bats deep in the dark, and pale lights that
+     * turn out to have faces. They drift behind everything and touch nobody. */
+    haunt(g, cx, cy, t) {
+      const tint = this.life.haunt, S = this.seed, W = 540, H = 300, wrap = (v, n) => ((v % n) + n) % n;
+      if (!tint) return;
+      for (let k = 0; k < 8; k++) {
+        const glow = Math.sin(t * 0.55 + k * 1.9) * 0.5 + 0.5; if (glow < 0.1) continue;
+        const x = Math.round(wrap(hash(k, S) * W - cx * 0.5 + Math.sin(t * 0.23 + k * 2) * 46, W) - 70), y = Math.round(wrap(hash(k, S + 3) * H - cy * 0.5 + Math.sin(t * 0.6 + k) * 13, H) - 40), c = k % 3 ? '#a9e0d0' : '#c3b4f2';
+        for (const [r, a] of [[17, 0.07], [11, 0.1]]) { g.globalAlpha = a * glow; for (let j = -r; j <= r; j += 2) { const w = Math.round(Math.sqrt(r * r - j * j)); box(g, x - w, y + j, w * 2, 2, c); } }
+        g.globalAlpha = 0.5 * glow;
+        if (k % 4 === 3) { box(g, x - 2, y - 1, 5, 3, '#f0fffa'); box(g, x - 1, y - 2, 3, 5, '#f0fffa'); continue; } // only a light, this one
+        const d = Math.sin(t * 0.23 + k * 2 + 1.57) < 0 ? -1 : 1;
+        for (let j = 0; j < 13; j++) { const w = j < 1 ? 2 : j < 2 ? 4 : 5, s = j > 7 ? Math.round(Math.sin(t * 4 + j * 0.8 + k) * (j - 6) * 0.35) - d * (j > 9 ? 1 : 0) : 0; if (j < 11) box(g, x - w + s, y - 6 + j, w * 2, 1, c); else for (const q of [-5, -1, 3]) box(g, x + q + s, y - 6 + j, j < 12 ? 2 : 1, 1, c); }
+        g.globalAlpha = 0.8 * glow; box(g, x - 3 + d, y - 3, 2, 3, tint); box(g, x + 1 + d, y - 3, 2, 3, tint); box(g, x - 1 + d, y + 1, 2, 2, tint);
+      }
+      g.globalAlpha = 1;
+      for (let k = 0; k < 11; k++) {
+        const d = hash(k, S + 7) < 0.5 ? -1 : 1, v = 24 + hash(k, 9) * 26, far = k % 3 === 0;
+        const x = Math.round(wrap(hash(k, S + 1) * W + t * v * d - cx * 0.6, W) - 70), y = Math.round(wrap(hash(k, S + 2) * H - cy * 0.6, H) - 40 + Math.sin(t * 2.3 + k) * 9 + Math.sin(t * 5 + k * 2) * 2);
+        const f = Math.floor(t * 10 + k * 1.7) % 4, rows = BAT[f === 3 ? 1 : f];
+        rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === 'X') { let n = 1; while (row[i + n] === 'X') n++; box(g, x - 7 + i, y - 3 + j, n, 1, tint); i += n; } });
+        if (!far) { box(g, x - 1, y - 1, 1, 1, '#d8506a'); box(g, x + 1, y - 1, 1, 1, '#d8506a'); }
+      }
     }
     clouds(g, cx, rise, t) { // a heavy, slow ceiling of cloud in three flat tones
       for (const [k, col, speed, y0] of [[0, '#39425e', 5, 30], [1, '#4d5876', 9, 21], [2, '#65718f', 14, 11]]) {

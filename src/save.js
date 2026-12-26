@@ -32,6 +32,8 @@
     /** Letters found in the whole game, out of `total`. */
     get letters() { return PBA.LEVEL_ORDER.reduce((n, id) => { let b = PBA.levelMeta[id].boss ? 0 : (this.data.levels[id] || {}).letters | 0; for (; b; b >>= 1) n += b & 1; return n; }, 0); }
     get total() { return PBA.LEVEL_ORDER.filter((id) => !PBA.levelMeta[id].boss).length * 5; }
+    /** Play-testing: every level open, not one letter found. */
+    openAll() { const d = this.data; d.all = d.escaped = true; d.rescued = false; for (const id in d.levels) d.levels[id].letters = 0; this.write(); }
     unlockAll() { this.data.all = true; this.write(); }
   }
   PBA.Save = Save;

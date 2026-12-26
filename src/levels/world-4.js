@@ -59,9 +59,9 @@
     b.tower({ back: true });
     b.up(3, 9, 5, '#').loose(2.5, 7, 6.8).up(3, 16, 4).up(3, 10, 4, '#').spikes(3, 1).up(3, 4, 4).loose(4, 6, 8).e('penguin', 2).up(3, 10, 3).up(3, 15, 3, '#').spikes(0, 1).letter(1.5).up(4, 19, 3).loose(-2, 6, 9).up(3, 13, 3, 'b', { period: 2.6 }).up(3, 8, 3).flag(1.5);
     b.vault('skeet');
-    b.up(3, 3, 3).up(3, 8, 2, 'c').up(3, 12, 6, '#').crush(3, 6.6, 6.5, 2.2).letter(3, 1.2).spikes(5, 1).up(3, 19, 3).up(4, 14, 3).loose(-2, 7, 9).up(3, 9, 3, '#').spikes(2, 1).up(3, 3, 4).e('penguin', 2).up(3, 8, 3, 'b', { period: 2.4 }).up(3, 13, 3, 'b', { period: 2.4, phase: 0.5 }).up(3, 18, 4).flag(2);
+    b.up(3, 3, 3).up(3, 8, 2, 'c').up(3, 12, 6, '#').crush(3, 6.6, 6.5, 2.2).letter(3, 1.2).spikes(5, 1).up(3, 19, 3).up(4, 14, 3).loose(-2, 7, 9).up(3, 9, 3, '#').spikes(2, 1).up(3, 3, 4).e('penguin', 2).up(3, 8, 3, 'b', { period: 2.4 }).up(3, 13, 3, 'b', { period: 2.4, phase: 0.5 }).up(3, 18, 4).flag(2).stash(-6.5, 1, 1, 3);
     b.vault('gem');
-    b.up(3, 13, 2, 'c').loose(-1, 6, 8).up(3, 8, 2, 'c').up(3, 3, 3).spring(1.4).wallspikes(4, 7, 3).up(7, 9, 4, '#').spikes(3, 1).letter(1, 4.4).up(3, 15, 3).loose(1, 7, 6.8).up(3, 19, 3).up(3, 14, 3, '#').spikes(0, 1).up(3, 8, 3).loose(-3, 6, 9).up(3, 3, 3).letter(1).up(3, 8, 3, 'b', { period: 2 }).up(3, 13, 7, '#').goal(4.6).letter(1, 4.4);
+    b.up(3, 13, 2, 'c').loose(-1, 6, 8).up(3, 8, 2, 'c').up(3, 3, 3).spring(1.4).up(7, 9, 4, '#').spikes(3, 1).letter(1, 4.4).up(3, 15, 3).loose(1, 7, 6.8).up(3, 19, 3).up(3, 14, 3, '#').spikes(0, 1).up(3, 8, 3).loose(-3, 6, 9).up(3, 3, 3).letter(1).up(3, 8, 3, 'b', { period: 2 }).up(3, 13, 7, '#').goal(4.6).letter(1, 4.4);
   });
 
   /* 4-5. Into the wind along a ridge. */
@@ -90,7 +90,7 @@
     b.up(4, 12, 4, '.').orb(2, 0, 4.4, 4.4).orb(2, 0, 4.4, 4.4, 0.33).orb(2, 0, 4.4, 4.4, 0.66).bar(2, 0, 2, -2).up(4, 4, 4).letter(1).up(3, 9, 3, 'b', { period: 2.4 }).up(3, 14, 3, 'b', { period: 2.4, phase: 0.5 }).up(3, 20, 4).spikes(3, 1).flag(1.6);
     b.vault('snapshot');
     b.up(4, 14, 4, '.').sw(1, 5, 5, 2.8).up(2, 6, 4, '#').spikes(0, 1).up(3, 11, 3).buzz(2, 2, 2.4, 0.4, 2).up(3, 17, 2, 'c').up(3, 22, 3).up(4, 15, 4, '.').orb(1.4, 0, 3.6, -3.4).orb(1.4, 0, 3.6, -3.4, 0.5).letter(1.4, 0.4).up(4, 6, 4).flag(2);
-    b.up(3, 2, 3).spring(1.4).wallspikes(3, 8, 2).up(7, 8, 3).up(3, 13, 3, 'b', { period: 2 }).up(3, 18, 3, 'b', { period: 2, phase: 0.33 }).up(3, 13, 3, 'b', { period: 2, phase: 0.66 }).up(3, 18, 4).spikes(3, 1).letter(0.4, 4).up(5, 11, 4, '.').orb(1, 0, 4, 3.6).orb(1, 0, 4, 3.6, 0.5).bar(1, 0, 2, 1.8).up(5, 3, 4).flag(2);
+    b.up(3, 2, 3).spring(1.4).up(7, 8, 3).up(3, 13, 3, 'b', { period: 2 }).up(3, 18, 3, 'b', { period: 2, phase: 0.33 }).up(3, 13, 3, 'b', { period: 2, phase: 0.66 }).up(3, 18, 4).spikes(3, 1).letter(0.4, 4).up(5, 11, 4, '.').orb(1, 0, 4, 3.6).orb(1, 0, 4, 3.6, 0.5).bar(1, 0, 2, 1.8).up(5, 3, 4).flag(2);
     b.vault('behind');
     b.up(3, 9, 3).bar(3.4, 3, 3, 2).up(3, 15, 3).letter(1.5).up(3, 21, 3, 'b', { period: 2.2 }).up(3, 16, 2, 'c').up(3, 11, 2, 'c').up(3, 5, 3, '#').spikes(0, 1).up(3, 11, 8, '#').goal(5.6).letter(7.4, 3);
   });
@@ -102,8 +102,8 @@
     b.gap(84).rail([[0.4, 0], [10, 0], [22, -6], [34, -6], [42, -12], [56, -12], [64, -6], [72, -6], [80.6, -9]], 94);
     for (const [x, u] of [[10, 0], [22, -6], [34, -6], [42, -12], [56, -12], [64, -6], [72, -6]]) b.via(x + 1, u, 1);
     b.bl(8, 1, 1, 1).buzz(15, -1, 0, 1.6, 1.8).spikes(26, 2, -5).spikes(31, 2, -5).letter(28.6, -2.6).crush(37.5, 1, 6.6, 2).bl(46, -11, 1, 1).bl(50, -10, 1, 2).fly('bird', 52, -4, -6, 6).bar(59, -7, 3, 1.8).spikes(67, 3, -5).letter(68.4, -2).bl(76, -6, 1, 2);
-    b.run(11, 18).flag(4).e('penguin', 8);
-    b.pz('gems');
+    b.run(11, 18).flag(4).e('penguin', 8).pl(6, 3, 2).stash(9.5, 6, 0, 3).gap(5).run(6, 16).spikes(2, 1).gap(5).run(6, 18).stash(3, 6, 1, 3).gap(4);
+    b.run(3, 18).pz('gems');
     b.gap(82).rail([[0.4, 0], [8, 0], [16, 6], [26, 6], [33, 0], [40, 7], [50, 7], [58, -4], [70, -4], [78.6, -1]], 102);
     for (const [x, u] of [[8, 0], [16, 6], [26, 6], [33, 0], [40, 7], [50, 7], [58, -4], [70, -4]]) b.via(x + 1, u, 1);
     b.crush(8, 7, 6.8, 1.8).bl(20, 7, 1, 1).bl(24, 8, 1, 2).letter(24.4, 10.4).buzz(30, 6, 0, 1.6, 1.6).buzz(36.5, 6, 0, 1.6, 1.6, 0.5).bar(45, 8.4, 2, 1.5).spikes(49, 2, 8).bar(54, 4, 3, -1.7).spikes(61, 1, -3).spikes(64, 1, -3).spikes(67, 1, -3).letter(65.6, -0.6).bl(74, -1, 1, 2);
@@ -133,13 +133,13 @@
     b.vault('airlock').up(3, 20, 4);
     b.wind(-18, -2, 22, 14, -54, 0, 3).up(3, 14, 3).up(3, 8, 3, '#').spikes(2, 1).up(3, 2, 3).up(3, 8, 2, 'c').up(3, 13, 3).letter(1.5).up(3, 19, 4).e('penguin', 2).up(4, 11, 4, '.').orb(2, 0, 4, 3.8).orb(2, 0, 4, 3.8, 0.5).bar(2, 0, 2, -1.8).up(5, 3, 4).flag(2);
     b.vault('targets');
-    b.up(3, 9, 3).loose(1.4, 7, 6.8).up(3, 15, 3, '#').spikes(0, 1).up(3, 21, 3).spring(1.6).wallspikes(-2, 9, 3).up(7, 14, 4, '#').spikes(0, 1).letter(2, 4.4).up(3, 8, 2, 'c').up(3, 3, 3).e('snowman', 0.8).up(3, 9, 3, 'b', { period: 2 }).up(3, 14, 3, 'b', { period: 2, phase: 0.5 }).up(3, 20, 4).flag(2);
+    b.up(3, 9, 3).loose(1.4, 7, 6.8).up(3, 15, 3, '#').spikes(0, 1).up(3, 21, 3).spring(1.6).up(7, 14, 4, '#').spikes(0, 1).letter(2, 4.4).up(3, 8, 2, 'c').up(3, 3, 3).e('snowman', 0.8).up(3, 9, 3, 'b', { period: 2 }).up(3, 14, 3, 'b', { period: 2, phase: 0.5 }).up(3, 20, 4).flag(2);
     b.up(3, 14, 4, '.').sw(1, 5, 5, 2.6).up(3, 5, 4, '#').spikes(0, 1).letter(3, 4.2).up(3, 11, 2, 'c').buzz(1, 2, 2.4, 0.6, 1.8).up(3, 16, 2, 'c').up(3, 21, 3).up(3, 15, 3, '#').spikes(2, 1).up(3, 9, 3).letter(1.5).up(3, 14, 8, '#').goal(5.6);
   });
 
   /* 4-10. Boss. Peppermint is right there in the ice... for a moment. */
   registerLevel('grumble-yeti', { name: 'THE SUMMIT', biome: 'aurora', boss: 'GRUMBLE THE YETI' }, (b) => {
-    b.arena('yeti', 27).crate(9).crate(18).pl(3, 4, 4).pl(20, 4, 4).heart(13.5, 1);
+    b.arena('yeti', 27).crate(9).crate(18).pl(3, 4, 4).pl(20, 4, 4);
     b.level.peppermint = { x: 13.5 * 16, y: 10.4 * 16, fate: 'ufo' };
   });
 })(typeof window !== 'undefined' ? window : globalThis);

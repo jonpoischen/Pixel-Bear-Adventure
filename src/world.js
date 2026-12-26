@@ -159,6 +159,7 @@
       this.resetHunters(true);
       if (this.force) this.force.respawn();
       for (const pl of this.platforms) if (pl.def.rail || pl.crumble) pl.home();
+      for (const o of this.level.portals) if (Math.hypot(o.x - this.player.x, o.y - this.player.y) < 30) this.player.exit = { x: o.x, y: o.y }; // not straight into a doorway
       this.player.invuln = 0.6;
       this.emit('respawn', this.player);
     }
@@ -228,7 +229,7 @@
       const L = this.level, wasWet = p.wet;
       p.wet = L.get(Math.floor(p.x / T), Math.floor((p.y - 6) / T)) === WATER;
       p.sunk = L.get(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) === SAND;
-      if (p.sunk && L.get(Math.floor(p.x / T), Math.floor((p.top + 2) / T)) === SAND) { this.kill('sand'); return; }
+      if (p.sunk && L.get(Math.floor(p.x / T), Math.floor((p.top - 9) / T)) === SAND) { this.kill('sand'); return; }
       if (p.wet !== wasWet) this.emit('splash', { x: p.x, y: Math.round((p.y - 6) / T) * T });
 
       const want = p.lock > 0 ? 0 : (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -421,18 +422,18 @@
     touchEnemies() {
       const p = this.player;
       for (const e of this.enemies) {
-        if (e.dead || e.off || e.held || e.loose || e.inert || e.friendly) continue;
+        if (e.dead || e.off || e.held || (e.loose && !e.flop) || e.inert || e.friendly) continue;
         if (Math.abs(p.x - e.x) >= (p.w + e.w) / 2 || p.y <= e.top || p.top >= e.y) continue;
         // A stomp needs both: moving down, and feet above the enemy last frame.
         const above = p.py <= e.py - e.h + 5;
         if (e.type === 'mummy' && e.mode === 3) continue; // a heap of bandages
         if (p.vy > 0 && !p.grounded && above && !e.spiky) {
-          if (e.type === 'mummy') { e.mode = 3; e.s = 0; } else e.dead = true;
+          if (e.type === 'mummy') { e.mode = 3; e.s = 0; } else { e.dead = true; e.loose = e.flop = false; }
           p.y = e.top;
           p.vy = -(this.jumpHeld ? K.stompBounceHeld : K.stompBounce);
           p.jumping = false; p.airJumps = 1; p.flipT = 0; p.squash = -3;
           this.emit('stomp', e);
-        } else if (p.invuln <= 0) {
+        } else if (p.invuln <= 0 && !e.flop && !(e.flip > 0)) {
           this.hurt(e);
           return;
         }
@@ -507,7 +508,7 @@
     /** Barrels and portals. */
     touchGadgets() {
       const p = this.player;
-      for (const b of this.barrels) if (b.cool <= 0 && Math.abs(b.x - p.x) < 12 && Math.abs(b.y - (p.y - 7)) < 13) {
+      for (const b of this.barrels) if (b.cool <= 0 && Math.abs(b.x - p.x) < 18 && Math.abs(b.y - (p.y - 7)) < 20) {
         p.barrel = b; p.heldT = 0; p.blast = 0; p.buffer = 0; p.vx = p.vy = 0; p.ride = null; p.grounded = false; p.lock = 0;
         this.emit('barrel', b);
         return;
@@ -617,7 +618,7 @@
     finish(at) {
       const p = this.player;
       this.finished = true;
-      p.state = 'win'; p.stateT = 0; p.face = this.pep && this.pep.x < p.x ? -1 : 1; p.invuln = 0;
+      p.state = 'win'; p.stateT = 0; p.vx = 0; p.face = this.pep && this.pep.x < p.x ? -1 : 1; p.invuln = 0;
       this.emit('goal', at);
     }
 

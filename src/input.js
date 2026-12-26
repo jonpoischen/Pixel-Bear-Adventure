@@ -13,10 +13,12 @@
     constructor(canvas, onGesture) {
       this.codes = new Set();
       this.queue = []; // menu / system actions, handled once per frame
+      this.typed = ''; // the last few letters, for a secret word
       this.jumpQueued = this.forceQueued = false;
       this.pointer = { x: -1, y: -1, moved: false, clicked: false };
       window.addEventListener('keydown', (e) => {
         const a = BIND[e.code];
+        if (!e.repeat && /^[a-z]$/i.test(e.key || '')) this.typed = (this.typed + e.key.toLowerCase()).slice(-8);
         if (!a || e.metaKey || e.ctrlKey || e.altKey) return;
         e.preventDefault();
         onGesture();

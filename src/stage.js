@@ -7,9 +7,9 @@
   const { PAL, VIEW_W: VW, VIEW_H: VH, TILE: T } = PBA;
 
   const RIDES = { woods: 'raft', beach: 'raft', sunset: 'raft', tidecave: 'raft', snow: 'sled', icecave: 'sled', aurora: 'sled', desert: 'carpet', pyramid: 'cart', grave: 'coffin', castle: 'coffin', space: 'saucer', station: 'saucer' };
-  const FLOODS = { // body, deep, crest, foam
-    ink: ['#2b1f52', '#1a1236', '#8a63bd', '#dcb6ff'], sand: ['#d99a4a', '#b0713a', '#ffe49a', '#fff8dc'],
-    acid: ['#4aa83a', '#2b6f35', '#c4f07a', '#fbffd8'], plasma: ['#1c7a4a', '#0f4a35', '#7dff9a', '#f0fff4'],
+  const FLOODS = { // body, crest, foam
+    ink: ['#2b1f52', '#8a63bd', '#dcb6ff'], sand: ['#d99a4a', '#ffe49a', '#fff8dc'],
+    acid: ['#4aa83a', '#c4f07a', '#fbffd8'], plasma: ['#1c7a4a', '#7dff9a', '#f0fff4'],
   };
   const PORTALS = [['#dff4fb', '#5fb8f0', '#22589c'], ['#fff3a8', '#f3852b', '#9c2a26'], ['#f0fff4', '#5fd67a', '#1c7a4a']];
 
@@ -182,9 +182,8 @@
     drawFlood(g, w, cx, cy, t) {
       const f = w.flood;
       if (!f || f.y - cy > VH + 6) return;
-      const [body, deep, crest, foam] = FLOODS[this.L.flood.kind], y = Math.round(f.y - cy);
+      const [body, crest, foam] = FLOODS[this.L.flood.kind], y = Math.round(f.y - cy);
       g.globalAlpha = 0.93; g.fillStyle = body; g.fillRect(0, y + 5, VW, VH); g.globalAlpha = 1;
-      g.fillStyle = deep; g.fillRect(0, y + 46, VW, VH);
       for (let x = 0; x < VW; x++) {
         const wx = x + cx, h = Math.round(Math.sin(wx * 0.11 + t * 3.4) * 2 + Math.sin(wx * 0.05 - t * 2.2) * 2);
         g.fillStyle = body; g.fillRect(x, y + h, 1, 9 - h); g.fillStyle = crest; g.fillRect(x, y + h, 1, 3); g.fillStyle = foam; g.fillRect(x, y + h - 1, 1, 1);

@@ -13,7 +13,7 @@
     b.level.lab = { tank: 6 * T, pep: 21 * T, screen: 13.5 * T, y: 17 * T };
     // A wall one crate too high.
     b.run(12, 17).crate(3).sign(6, 'crate');
-    b.run(11, 11).flag(3);
+    b.run(11, 11).flag(3).sign(7, 'charge');
     // Guards with guns: send the shots back, or throw one at the other.
     b.run(17, 11).sign(2, 'shots').e('guard', 13);
     b.run(9, 14).e('guard', 6).e('alien', 3);

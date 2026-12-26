@@ -82,15 +82,15 @@
     /* Tap the stone and run: the door does not wait. */
     rune: { n: 14, lay(c, o) { const d = c.g - 1.5; c.rune(1.2, 2.4, (d * T) / 106 + (o.slack || 1.1)).gate(); for (let x = 5; x < c.g - 1; x += 4) c.spikes(x, 1); c.sign(2.4, 'rune'); } },
     /* Only a fully charged throw breaks through. */
-    crack: { n: 12, min: 9, lay(c, o) { if (o.by) c.foeAt(c.calm, 4, 1.4, c.g - 0.4, { again: true }); else c.crate(2.5); c.gate(1, true); c.sign(4.2, 'charge'); } },
+    crack: { n: 12, min: 9, lay(c, o) { if (o.by) c.foeAt(c.calm, 4, 1.4, c.g - 0.4, { again: true }); else c.crate(2.5); c.gate(1, true); } },
     /* A plate that puts a bridge under your feet. */
     bridge: { n: 22, deep: 4, flat: true, lay(c) { const w = c.n - 10; c.dig(7, w, 3); c.b.fill(c.tx(7, w), c.row + 2, w, 1, SPIKE); c.L.doors.push({ tx: c.tx(7, w), ty: c.row, w, h: 1, id: c.id, need: 1, bridge: true, dir: c.dir }); c.crate(1.8).plate(5.4); } },
     /* Too wide to jump: throw yourself a stepping stone. */
     stone: { n: 24, deep: 4, flat: true, lay(c) { c.dig(8, 13, 3); c.b.fill(c.tx(8, 13), c.row + 2, 13, 1, SPIKE); c.crate(3.4).crate(5.6); } },
     /* A gem in one place, its socket in another, trouble between. */
-    gem: { n: 14, lay(c, o) { const h = o.hue === undefined ? c.id % 3 : o.hue; c.shelf(1.4).gem(2.9, 3, h).socket(c.g - 1, 1, h).gate(); c.spikes(5, 1).spikes(c.g - 4, 1); c.sign(0.9, 'gem'); } },
+    gem: { n: 14, lay(c, o) { const h = c.away.length ? c.away[0].hue : c.id % 3; if (!c.away.length) c.shelf(1.4).gem(2.9, 3, h); c.socket(c.g - 1, 1, h).gate(); c.spikes(5, 1).spikes(c.g - 4, 1); c.sign(0.9, 'gem'); } },
     /* Two gems, two colours. */
-    gems: { n: 17, lay(c) { c.shelf(1.4).gem(2.9, 3, 0).gem(5, 0, 1).socket(c.g - 3.4, 1, 0).socket(c.g - 1, 1, 1).gate(2); c.spikes(7, 1); c.sign(0.9, 'gem'); } },
+    gems: { n: 17, lay(c) { if (!c.away.length) c.shelf(1.4).gem(2.9, 3, 0).gem(5, 0, 1); c.socket(c.g - 3.4, 1, 0).socket(c.g - 1, 1, 1).gate(2); c.spikes(7, 1); c.sign(0.9, 'gem'); } },
     /* Knock out the whole gang. The crate is your bowling ball. */
     bowl: { n: 16, lay(c, o) { const k = o.foes || 2; c.crate(2.4); for (let i = 0; i < k; i++) c.foeAt(o.type || c.foe, c.g - 1.2 - i * 1.7, 6.4, c.g - 0.4, { gang: c.id }); c.gate(); } },
     /* The gun over there is the key. Send it its own shots. */
@@ -126,7 +126,7 @@
     /* Behind the cracked wall is a gem. Its stand is back at the start. */
     safe: { n: 18, lay(c) { const h = c.id % 3; c.crate(3.6).inner(8, true).gem(11.6, 0, h).socket(1.9, 1, h).gate(); c.spikes(5, 1).spikes(10, 1); } },
     /* Three gems, three stands. */
-    trio: { n: 22, lay(c) { c.shelf(1.4).gem(2.9, 3, 0).gem(5, 0, 1).gem(7, 0, 2); [0, 1, 2].forEach((h) => c.socket(c.g - 5.6 + h * 2.3, 1, h)); c.gate(3).spikes(9, 2); } },
+    trio: { n: 22, lay(c) { if (!c.away.length) c.shelf(1.4, 3, 2).shelf(4, 6, 2).gem(5, 6, 0).gem(0.8, 0, 1).shelf(9, 5, 2).gem(10, 5, 2); [0, 1, 2].forEach((h) => c.socket(c.g - 5.6 + h * 2.3, 1, h)); c.gate(3); if (c.away.length) c.spikes(9, 2); } },
     /* They get up again. All of them, in one go. */
     strike: { n: 18, lay(c) { c.crate(2.4); for (let i = 0; i < 3; i++) c.foeAt(c.foe, c.g - 1.2 - i * 1.6, 7.4, c.g - 0.4, { gang: c.id, again: true }); c.gate(); } },
     /* A gun too high to reach. Meet its shot in the air. */
@@ -153,9 +153,18 @@
     n -= spare;
     const c = new Plot(this, x0, n, row, top, dir);
     c.teach = !!o.sign;
+    c.away = kind === 'gem' || kind === 'gems' || kind === 'trio' ? (this.stashed || []).splice(0) : [];
     k.lay(c, o);
+    // Several bullseyes on one door carry numbers, and never simply bottom to top.
+    const aims = this.level.targets.filter((q) => q.id === c.id), order = { 2: [[2, 1], [1, 2]], 3: [[3, 1, 2], [2, 3, 1], [1, 3, 2], [3, 2, 1], [2, 1, 3]] }[aims.length];
+    if (order) aims.forEach((q, i) => (q.order = order[(this.level.id.length + x0 + row) % order.length][i]));
     this.level.puzzles.push({ kind, x0, n, dir, y: row * T, rise: c.rise || 0, o });
-    this.mark(c.x(0.7), row, 0.6, { puzzle: this.level.puzzles.length - 1 });
+    if (!c.away.length) this.mark(c.x(0.7), row, 0.6, { puzzle: this.level.puzzles.length - 1 });
+    else c.away.forEach((q, i) => { // fetch them one by one, each to its own stand
+      const s = this.level.sockets.find((k) => k.id === c.id && k.hue === q.hue);
+      if (!s) throw new Error(this.level.id + ': no stand for gem ' + q.hue);
+      this.mark(q.x / T, q.y / T, 1, { fetch: q.i, pin: (c.x(0.7) + i * 0.02) * T }).mark(s.x / T, row, 1, { plug: q.i, pin: (c.x(0.7) + i * 0.02 + 0.01) * T });
+    });
     return c;
   };
 
@@ -197,8 +206,8 @@
     const room = W - hole * 2, x0 = 2 + hole, need = kinds.map((k) => KINDS[k].n), spare = room - need.reduce((n, k) => n + k, 0);
     let x = 0;
     if (spare < 0) throw new Error(`${L.id}: ${kinds} need ${room - spare} columns, have ${room}`);
-    const out = (left ? east : west) + hole / 2; // climbing, the flag waits past the gate; going down there is only a hole there
-    L.checkpoints.push(up ? { x: out * T, y: row * T, won: true } : { x: (left ? x0 - 0.6 : L.w - x0 + 0.6) * T, y: row * T });
+    
+    if (!up) L.checkpoints.push({ x: (left ? x0 - 0.6 : L.w - x0 + 0.6) * T, y: row * T });
     kinds.forEach((kind, i) => { const n = need[i] + Math.floor(spare / kinds.length) + (i ? 0 : spare % kinds.length); b.lay(kind, left ? x0 + x : L.w - x0 - x - n, n, row, roof, left ? 1 : -1, o); x += n; });
     return { hole, roof, x: left ? east : west };
   }
@@ -216,6 +225,7 @@
     L.holds.push({ y: (from + 3) * T, top: (c.roof - 1) * T }); // a flood waits outside
     this.at(c.x, row, c.hole).up(3, c.x, c.hole).up(3, c.x, c.hole);
     this.at(left ? L.w - 10 : 7, c.roof - 2, 3).mark(this.o + 1.5, this.row, 1.6, { land: true });
+    L.checkpoints.push({ x: (this.o + 1.5) * T, y: this.row * T, won: true }); // up on the roof, where he really comes by
     return this;
   };
   /** The same, going down: drop in on one side, drop out on the other. */

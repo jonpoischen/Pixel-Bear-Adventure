@@ -74,7 +74,7 @@
     b.vault('rune', { sign: true });
     b.up(3, 7, 2, 'c').up(3, 12, 2, 'c').up(3, 17, 3).bat(-3, 5).up(3, 12, 2, 'c').up(3, 7, 2, 'c').up(2, 2, 4).spring(1).letter(1, 6.8);
     b.up(7, 7, 4, '#').spikes(3, 1).up(4, 13, 3).up(3, 18, 4).e('slime', 2).up(3, 12, 3).buzz(1.5, 2.4, 3, 0.6);
-    b.up(3, 6, 3).up(3, 2, 3).letter(1.5).up(2, 7, 4).flag(2);
+    b.up(3, 6, 3).up(3, 2, 3).letter(1.5).up(2, 7, 4).flag(2).pl(8, 1, 4).stash(10, 1);
     // Third: spring to spring, thorns on the walls.
     b.vault('gem', { sign: true });
     b.up(3, 14, 3).up(1, 19, 3).spring(1.5).wallspikes(2, 9, 3);
@@ -138,7 +138,7 @@
     b.run(4, 13).run(4, 10).bar(2, 3.2, 2, 1.8);
     b.gap(6).run(3, 11).gap(6).run(3, 13).spikes(0, 1);
     b.gap(12).orb(6, 1, 4, 4.4).orb(6, 1, 4, 4.4, 0.5).bar(6, 1, 2, -2);
-    b.run(10, 16).flag(3).e('slime', 7).trench(6, 3).bar(3, 1.4, 2, 2).run(6, 16).letter(3, 5).spikes(2, 2);
+    b.run(10, 16).flag(3).e('slime', 7).pl(0, 3, 2).stash(5.5, 6, 1, 3).trench(6, 3).bar(3, 1.4, 2, 2).run(6, 16).letter(3, 5).spikes(2, 2);
     b.pz('gem');
     b.home(17);
   });
@@ -202,6 +202,6 @@
 
   /* 1-10. Boss */
   registerLevel('king-grin', { name: 'THE GRINNING KING', biome: 'woods', boss: 'KING GRIN' }, (b) => {
-    b.arena('king', 27).crate(9).crate(18).sign(5.4, 'bossy').pl(5, 4, 4).pl(18, 4, 4).heart(13.5, 1);
+    b.arena('king', 27).crate(9).crate(18).sign(5.4, 'bossy').pl(5, 4, 4).pl(18, 4, 4);
   });
 })(typeof window !== 'undefined' ? window : globalThis);
