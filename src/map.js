@@ -270,10 +270,10 @@
         if (rec.falls !== undefined) PBA.text(g, 'FALLS ' + rec.falls, VW / 2 + 8, 28, { color: rec.falls ? PAL.C : PAL.Y, outline: PAL.f, align: 'center' });
         if (rec.time !== undefined) PBA.text(g, PBA.clock(rec.time), VW / 2 + 106, 28, { color: PAL.r, outline: PAL.f, align: 'right' });
       } else PBA.text(g, meta.boss ? 'BOSS: ' + meta.boss : PBA.WORLDS[w].name, VW / 2, 28, { color: PAL.C, outline: PAL.f, align: 'center' });
-      PBA.text(g, 'ENTER: PLAY', 6, VH - 12, { color: PAL.C, outline: PAL.f });
+      if (!PBA.touching) PBA.text(g, 'ENTER: PLAY', 6, VH - 12, { color: PAL.C, outline: PAL.f });
       const n = this.save.letters, all = this.save.total;
       PBA.text(g, 'LETTERS ' + n + '/' + all, VW / 2, VH - 12, { color: n === all ? PAL.Y : PAL.r, outline: PAL.f, align: 'center' });
-      PBA.text(g, 'ESC: TITLE', VW - 6, VH - 12, { color: PAL.C, outline: PAL.f, align: 'right' });
+      if (!PBA.touching) PBA.text(g, 'ESC: TITLE', VW - 6, VH - 12, { color: PAL.C, outline: PAL.f, align: 'right' });
     }
   }
   PBA.WorldMap = WorldMap;

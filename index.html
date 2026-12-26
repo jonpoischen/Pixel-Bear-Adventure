@@ -2,7 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pixel Bear">
+<meta name="theme-color" content="#19140e">
+<link rel="icon" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
 <title>Pixel Bear Adventure</title>
 <style>
   html, body { margin: 0; height: 100%; background: #19140e; overflow: hidden; }
@@ -43,10 +50,13 @@
 <script src="src/ending.js"></script>
 <script src="src/audio.js"></script>
 <script src="src/input.js"></script>
+<script src="src/touch.js"></script>
 <script src="src/save.js"></script>
 <script src="src/map.js"></script>
 <script src="src/game.js"></script>
 <script>
+  // Lets phones install it; a page opened straight from disk may not read it.
+  if (/^http/.test(location.protocol)) document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'manifest', href: 'app.webmanifest' }));
   PBA.game = new PBA.Game(document.getElementById('game'));
   PBA.game.start();
 </script>

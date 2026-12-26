@@ -88,7 +88,7 @@
         this.noise = buf;
         this.apply();
       }
-      if (this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.ctx.state !== 'running') this.ctx.resume(); // 'suspended', or 'interrupted' after a phone call
       if (this.wantMusic && !this.playing) this.startMusic(this.wantMusic);
       if (this.rainAt && !this.rain) this.setRain(this.rainAt);
     }
@@ -134,7 +134,7 @@
         case 'turned': T({ type: 1, f: 500, f2: 1500, len: 0.12, vol: 0.18 }); T({ type: 'sine', f: 900, f2: 300, at: 0.05, len: 0.14, vol: 0.16 }); break;
         case 'knock': N({ len: 0.1, vol: 0.24, type: 'lowpass', f: 1400 }); T({ type: 'square', f: 300, f2: 70, len: 0.16, vol: 0.2 }); T({ type: 0, f: 700, f2: 1300, at: 0.06, len: 0.1, vol: 0.12 }); break;
         case 'thump': N({ len: 0.09, vol: 0.2, type: 'lowpass', f: 420 }); T({ type: 'sine', f: 120, f2: 50, len: 0.12, vol: 0.3 }); break;
-        case 'charge': T({ type: 'sine', f: 160, f2: 760, len: 0.8, vol: 0.12 }); T({ type: 'triangle', f: 80, f2: 380, len: 0.8, vol: 0.08 }); break;
+        case 'charge': T({ type: 'sine', f: 160, f2: 760, len: 0.7, vol: 0.12 }); T({ type: 'triangle', f: 80, f2: 380, len: 0.7, vol: 0.08 }); break;
         case 'charged': T({ type: 'square', f: 990, len: 0.05, vol: 0.09 }); T({ type: 'square', f: 1480, at: 0.05, len: 0.1, vol: 0.09 }); break;
         case 'hurl': T({ type: 'sawtooth', f: 900, f2: 90, len: 0.3, vol: 0.2 }); N({ len: 0.26, vol: 0.24, type: 'bandpass', f: 1100 }); break;
         case 'rune': T({ type: 'sine', f: 520, len: 0.3, vol: 0.18 }); T({ type: 'sine', f: 780, at: 0.08, len: 0.4, vol: 0.14 }); break;

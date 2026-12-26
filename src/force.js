@@ -1,6 +1,7 @@
-/* Bear Force: grab things with the mind, carry them, throw them. Hold the button
- * while carrying to charge a hard throw. Runs inside the World and follows its
- * rules: no drawing, no randomness, everything reported through emit().
+/* Bear Force: grab things with the mind, carry them, throw them. One
+ * button does it all: a tap grabs, a tap puts down, and holding it while carrying
+ * charges a throw. Runs inside the World and follows its rules: no drawing, no
+ * randomness, everything reported through emit().
  *
  * It also runs the puzzle machinery. Plates, bullseyes, power sockets, stones on
  * a timer and gangs of foes each power a circuit (`id`); a door or a bridge on
@@ -12,7 +13,9 @@
   'use strict';
   const PBA = root.PBA;
   const T = PBA.TILE, { SPIKE, PLANK, SOLID, EMPTY, WATER } = PBA.TILES;
-  const REACH = 124, GRAVITY = 900, CHARGE = 0.8;
+  const REACH = 124, GRAVITY = 900, CHARGE = 0.7;
+  const TAP = 0.17; // let go sooner than this and it is only put down
+  const DAZE = 1.5; // how long a foe sees stars after being put down
   const WEAK = 0.35; // a throw with less charge than this only annoys
   const FRAIL = { bat: true, bird: true, vulture: true, bee: true, ufo: true, jelly: true }; // and these never survive one
   const SWIMS = { fish: true, leaper: true };
@@ -44,7 +47,7 @@
       this.sockets = L.sockets.map((d) => ({ def: d, x: d.x, y: d.y, full: null }));
       this.cracks = L.cracks.map((d) => ({ def: d, broken: false }));
       this.gangs = [...new Set(L.enemies.filter((e) => e.gang).map((e) => e.gang))].map((id) => ({ id, done: false }));
-      this.charge = 0; this.charging = false;
+      this.charge = this.hold = 0; this.charging = false;
       this.plates = L.plates.map((d) => ({ def: d, down: false }));
       this.held = this.target = null;
       this.glow = 0; this.push = 0;
@@ -56,7 +59,7 @@
     /** Back at a flag: things return to their places, the opening does not. */
     respawn() {
       this.held = this.target = null; this.glow = this.push = 0;
-      this.charge = 0; this.charging = false;
+      this.charge = this.hold = 0; this.charging = false;
       for (const c of this.crates) if (!c.socket) c.home();
     }
 
@@ -79,31 +82,33 @@
       }
       return best;
     }
-    press(down) {
+    press() {
       const W = this.W, p = W.player;
       this.push = 0.3;
-      if (this.held) { if (down) this.drop(); else { this.charging = true; this.charge = 0; W.emit('charge', this.held); } return; }
+      if (this.held) { this.charging = true; this.charge = this.hold = 0; return; }
       if (this.turnShots()) return;
       if (this.target && this.target.type === 'rune') { this.target.left = this.target.def.time; W.emit('rune', this.target); this.target = null; } else if (this.target && this.canHold(this.target)) this.grab(this.target);
       else W.emit('forceMiss', { x: p.x + p.face * 12, y: p.y - 9 });
     }
     grab(b) {
       if (this.W.player.ride && this.W.player.ride.crate === b) this.W.player.ride = null;
-      b.held = true; b.loose = false; b.tossed = false; b.weak = false; b.flop = false; b.flip = 0; b.skid = 0; b.thrown = 0; b.vx = b.vy = 0; b.gun = 0.35; b.inert = false; b.far = 0; b.hard = false; b.idle = 0; this.charging = false; this.charge = 0;
+      b.held = true; b.loose = false; b.tossed = false; b.weak = false; b.flop = false; b.flip = 0; b.skid = 0; b.thrown = 0; b.vx = b.vy = 0; b.gun = 0.35; b.inert = false; b.far = 0; b.hard = false; b.idle = 0; b.daze = 0; this.charging = false; this.charge = 0;
       this.held = b; this.target = null;
       this.W.emit('grab', b);
     }
     drop() {
       const b = this.held;
       this.held = null; this.charging = false; this.charge = 0; b.held = false; b.loose = true; b.vx = 0; b.vy = 0; b.thrown = 0;
+      if (!HEAVY[b.type]) b.daze = DAZE; // time to step away from it
       this.W.emit('letGo', b);
     }
-    /** Let fly. `c` is the charge, 0 for a tap up to 1 for a very hard throw. */
+    /** Let fly. `c` is the charge, 0 for the shortest hold up to 1 for a very hard throw. */
     fling(c = 0) {
       const b = this.held, p = this.W.player, wood = b.type === 'crate' || b.type === 'gem', big = b.type === 'crusher' || b.type === 'turret';
       this.held = null; this.charging = false; this.charge = 0; b.held = false; b.loose = true; b.thrown = 1.6; b.dir = p.face; b.hard = c > 0.8; b.tossed = true; b.weak = c < WEAK && !HEAVY[b.type] && !FRAIL[b.type]; b.flop = false;
-      const [slow, fast] = wood ? [165, 450] : big ? [250, 480] : [340, 620], lift = wood ? -110 : big ? -70 + 150 * c : -70; // the big ones sink
-      b.vx = p.face * (slow + (fast - slow) * c) + p.vx * 0.35; b.vy = lift * (1 - 0.35 * c);
+      const [slow, fast] = wood ? [145, 450] : big ? [250, 480] : [340, 620], lift = wood ? -110 : big ? -70 + 150 * c : -70; // the big ones sink
+      b.vx = p.face * (slow + (fast - slow) * (wood ? c ** 1.6 : c)) + p.vx * 0.35; // a short hold is a gentle lob
+      b.vy = lift * (1 - 0.35 * c);
       this.push = 0.3;
       this.W.emit('fling', b);
     }
@@ -269,10 +274,15 @@
       this.glow = clamp(this.glow + (this.held || this.push > 0 ? 7 : -3) * dt, 0, 1);
       if (!live && this.held) this.drop();
       this.target = live && !this.held ? this.find() : null;
-      if (live && input.forcePressed) this.press(!!input.down);
+      if (live && input.forcePressed) this.press();
       if (this.charging && this.held) {
         const was = this.charge;
-        if (input.force) { this.charge = Math.min(1, this.charge + dt / CHARGE); this.push = 0.3; if (was < 1 && this.charge >= 1) W.emit('charged', this.held); } else this.fling(this.charge);
+        if (input.force) {
+          const had = this.hold;
+          this.hold += dt; this.push = 0.3;
+          if (this.hold > TAP) { if (had <= TAP) W.emit('charge', this.held); this.charge = Math.min(1, this.charge + dt / CHARGE); }
+          if (was < 1 && this.charge >= 1) W.emit('charged', this.held);
+        } else if (this.hold > TAP) this.fling(this.charge); else this.drop();
       }
 
       for (const b of this.bodies) {

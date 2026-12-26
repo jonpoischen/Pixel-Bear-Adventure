@@ -65,6 +65,7 @@
       window.addEventListener('resize', () => this.resize());
       window.addEventListener('blur', () => this.autoPause());
       document.addEventListener('visibilitychange', () => { if (document.hidden) this.autoPause(); });
+      this.touch = new PBA.Touch(this);
       this.resize();
     }
 
@@ -136,7 +137,7 @@
     resize() {
       const dpr = window.devicePixelRatio || 1;
       const fit = Math.min((window.innerWidth * dpr) / VW, (window.innerHeight * dpr) / VH);
-      const k = (fit >= 1 ? Math.floor(fit) : fit) / dpr;
+      const k = (fit >= 1 && !PBA.touching ? Math.floor(fit) : fit) / dpr; // a phone has pixels to spare: fill the glass
       this.canvas.style.width = VW * k + 'px';
       this.canvas.style.height = VH * k + 'px';
     }
@@ -144,20 +145,25 @@
     /* ------------------------------ Screens ------------------------------- */
     buildMenus() {
       const s = this.sound, soundLabel = () => 'SOUND: ' + (s.settings.muted ? 'OFF' : 'ON');
+      const phone = this.touch;
+      const wide = { label: () => (phone.full ? 'LEAVE FULL SCREEN' : 'FULL SCREEN'), when: () => phone.on && !phone.app, action: () => { if (phone.able) phone.toggle(); else { this.back = this.state; this.state = 'homescreen'; } } };
       const volume = (label, key) => ({ label, value: () => s.settings[key], set: (v) => { s.settings[key] = v; s.settings.muted = false; s.apply(); } });
       this.menus = {
         title: new PBA.Menu([
           // A new game always starts in the laboratory; once he has escaped, it can be replayed from here.
           { label: 'PLAY', action: () => this.fadeTo(() => (this.save.data.escaped ? this.toMap(this.save.data.at) : this.escape())) },
           { label: 'THE ESCAPE', when: () => this.save.data.escaped, action: () => this.fadeTo(() => this.escape()) },
+          wide,
           { label: 'CONTROLS', action: () => (this.state = 'controls') },
           { label: soundLabel, action: () => s.toggleMute() },
         ], VW / 2, 96),
         controls: new PBA.Menu([{ label: 'BACK', action: () => (this.state = 'title') }], VW / 2, 171),
+        homescreen: new PBA.Menu([{ label: 'BACK', action: () => (this.state = this.back) }], VW / 2, 142),
         paused: new PBA.Menu([
           { label: 'RESUME', action: () => this.resume() },
           { label: 'RESTART LEVEL', action: () => this.fadeTo(() => this.play()) },
           { label: 'SOUND', action: () => (this.state = 'sound') },
+          wide,
           { label: () => (this.save.data.escaped ? 'WORLD MAP' : 'TITLE SCREEN'), action: () => this.fadeTo(() => (this.save.data.escaped ? this.toMap(this.map.at ?? this.save.data.at) : this.toTitle())) },
         ], VW / 2, 84, { w: 140, gap: 15 }),
         sound: new PBA.Menu([
@@ -219,6 +225,7 @@
     /** Once per displayed frame: menus, hotkeys and transitions. */
     frame(dt) {
       this.t += dt;
+      this.touch.frame();
       const input = this.input;
       const busy = this.fade && this.fade.dir > 0;
       if (this.fade) {
@@ -236,13 +243,14 @@
         } else if (esc && this.state === 'paused') this.resume();
         else if (esc && this.state === 'sound') this.state = 'paused';
         else if (esc && this.state === 'controls') this.state = 'title';
+        else if (esc && this.state === 'homescreen') this.state = this.back;
         else if (this.state === 'map') {
           if (input.queue.includes('unlock')) { this.save.unlockAll(); this.sound.play('unlock'); }
           const go = this.map.update(dt, input);
           if (go === 'play') this.fadeTo(() => { this.loadLevel(this.map.id); this.play(); });
           else if (go === 'title') this.fadeTo(() => this.toTitle());
         } else if (input.queue.includes('restart') && (this.state === 'paused' || this.state === 'complete')) this.fadeTo(() => this.play());
-        else if (this.state === 'fall') { if (this.t - this.fallT > 6 || ((esc || input.queue.includes('enter') || input.queue.includes('space')) && this.t - this.fallT > 0.6)) this.fadeTo(() => this.toMap(this.save.data.at)); }
+        else if (this.state === 'fall') { if (this.t - this.fallT > 6 || ((esc || input.queue.includes('enter') || input.queue.includes('space') || input.pointer.clicked) && this.t - this.fallT > 0.6)) this.fadeTo(() => this.toMap(this.save.data.at)); }
         else if (this.state === 'ending') { this.ending.t += dt; if (this.ending.t > 2 && (esc || input.queue.includes('enter') || input.queue.includes('space') || input.pointer.clicked)) this.fadeTo(() => this.toMap(this.map.at)); }
         else if (this.menus[this.state]) this.menus[this.state].handle(input, this.sound);
         const word = this.state === 'title' && ['bear', 'pixel'].find((s) => input.typed.endsWith(s)); // for play-testing
@@ -400,7 +408,7 @@
     /* ------------------------------ Rendering ----------------------------- */
     draw(dt) {
       const g = this.g;
-      if (this.state === 'title' || this.state === 'controls') this.drawTitle(dt);
+      if (this.state === 'title' || this.state === 'controls' || (this.state === 'homescreen' && this.back === 'title')) this.drawTitle(dt);
       else if (this.state === 'complete') this.drawComplete(dt);
       else if (this.state === 'map') this.map.draw(g);
       else if (this.state === 'ending') this.ending.draw(g, this, dt);
@@ -411,15 +419,31 @@
         if (this.world.boss && !this.world.boss.dead) this.drawBossBar(this.world.boss);
         if (this.introT < 2.6 && this.state === 'play') this.drawIntro();
         if (this.state === 'paused' || this.state === 'sound') {
+          const menu = this.menus[this.state];
+          menu.gap = PBA.touching ? 18 : 15; // room for fingers
           PBA.drawFade(g, 0.5);
           const i = PBA.LEVEL_ORDER.indexOf(this.level.id), PER = PBA.PER_WORLD, where = (i < 0 ? '' : Math.floor(i / PER) + 1 + '-' + ((i % PER) + 1) + '  ') + this.level.name, wide = Math.max(156, PBA.measure(where) + 28);
-          PBA.panel(g, (VW - wide) >> 1, 36, wide, 118);
+          PBA.panel(g, (VW - wide) >> 1, 36, wide, 58 + Math.max(4, menu.items.length) * menu.gap);
           PBA.text(g, where, VW / 2, 49, { color: PAL.Y, outline: PAL.f, align: 'center' });
           PBA.text(g, this.state === 'paused' ? 'PAUSED' : 'SOUND', VW / 2, 65, { color: PAL.r, outline: PAL.f, align: 'center' });
-          this.menus[this.state].draw(g, dt);
+          menu.draw(g, dt);
         }
+        if (this.state === 'homescreen') PBA.drawFade(g, 0.5);
       }
+      if (this.state === 'homescreen') this.drawHomeScreen(dt);
       if (this.fade) PBA.drawFade(g, this.fade.dir > 0 ? this.fade.t : 1 - this.fade.t);
+    }
+
+    /** iPhones keep full screen for pages opened from the home screen. */
+    drawHomeScreen(dt) {
+      const g = this.g, line = (s, y, color) => PBA.text(g, s, VW / 2, y, { color, outline: PAL.f, align: 'center' });
+      PBA.panel(g, VW / 2 - 108, 44, 216, 114);
+      line('FULL SCREEN ON THIS PHONE', 58, PAL.r);
+      line('1. TAP THE SHARE BUTTON', 78, PAL.C);
+      line('2. ADD TO HOME SCREEN', 92, PAL.C);
+      line('3. OPEN IT FROM THERE', 106, PAL.C);
+      line('PROGRESS STARTS AFRESH THERE', 124, PAL.H);
+      this.menus.homescreen.draw(g, dt);
     }
 
     drawIntro() {
@@ -559,6 +583,11 @@
           const rock = e.flip < 1.3 ? Math.sin(e.flip * 34) * (1.6 - e.flip * 0.6) : 0;
           PBA.drawSprite(g, S, PBA.frameAt(S, 'belly', this.fx.t * (e.flip < 1.3 ? 2 : 1)), x + Math.round(rock), y - (Math.abs(rock) > 1 ? 1 : 0), e.dir < 0); return;
         }
+        if (e.daze > 0) { // stars go round its head; it shakes itself just before it is off again
+          PBA.drawSprite(g, S, PBA.frameAt(S, 'walk', 0), x + (e.daze < 0.4 ? Math.round(Math.sin(e.daze * 60)) : 0), y, e.dir < 0);
+          for (let i = 0; i < 3; i++) { const a = this.fx.t * 5 + i * 2.1, sx = Math.round(x + Math.cos(a) * 9), sy = Math.round(y - e.h - 5 + Math.sin(a) * 2.5); g.fillStyle = PAL.f; g.fillRect(sx - 2, sy - 1, 5, 3); g.fillRect(sx - 1, sy - 2, 3, 5); g.fillStyle = PAL.H; g.fillRect(sx - 1, sy, 3, 1); g.fillRect(sx, sy - 1, 1, 3); }
+          return;
+        }
         const shiver = (e.type === 'crusher' || e.type === 'loose') && e.mode === 1 ? Math.round(Math.sin(e.t * 70)) : 0;
         if (e.type === 'ghost' && !e.mode) g.globalAlpha = 0.72;
         if (shiver || g.globalAlpha < 1) { PBA.drawSprite(g, S, PBA.frameAt(S, S.anims['m' + e.mode] ? 'm' + e.mode : 'walk', e.t), x + shiver, y, e.dir < 0); g.globalAlpha = 1; return; }
@@ -672,8 +701,8 @@
 
     drawHint(h, cx, cy, t) {
       const g = this.g, beat = Math.floor(t * 2.4) % 2 === 0;
-      const layout = { move: [['<', beat], ['>', !beat]], jump: [['W', beat], ['^', beat]], double: [['W', beat], ['^', beat], 'X2'], swim: [['^', beat], 'SWIM UP'], ice: ['SLIPPERY!'], spiky: ['DO NOT BOP!'], stomp: null,
-        force: [['SPACE', beat], 'GRAB, THEN THROW'], crate: ['STAND ON IT:', ['DOWN'], '+', ['SPACE', beat]], shots: [['SPACE', beat], 'TURNS SHOTS ROUND'], plate: ['NEEDS A WEIGHT'], grab: ['GRAB THE CRUSHERS!'], two: ['TWO PLATES, ONE DOOR'],
+      let layout = { move: [['<', beat], ['>', !beat]], jump: [['W', beat], ['^', beat]], double: [['W', beat], ['^', beat], 'X2'], swim: [['^', beat], 'SWIM UP'], ice: ['SLIPPERY!'], spiky: ['DO NOT BOP!'], stomp: null,
+        force: [['SPACE', beat], 'GRAB, HOLD TO THROW'], crate: ['TAP', ['SPACE', beat], 'TO PUT IT DOWN'], shots: [['SPACE', beat], 'TURNS SHOTS ROUND'], plate: ['NEEDS A WEIGHT'], grab: ['GRAB THE CRUSHERS!'], two: ['TWO PLATES, ONE DOOR'],
         charge: ['HOLD', ['SPACE', beat], 'LET GO: BIG THROW!'], rune: [['SPACE', beat], 'THEN RUN!'], gem: ['FIND THE GEM', 'BRING IT TO ITS STAND'], bossy: ['THROW THE BOXES AT HIM!'], chase: ['THROW IT BACK AT IT!'],
         barrel: [['^', beat], 'FIRE!'], sand: ['KEEP HOPPING!'], wind: ['WAIT FOR A LULL'], ghost: ['FACE THEM!'], moon: ['MOON JUMPS!'] }[h.kind];
       let x0 = Math.round(h.x - cx);
@@ -684,7 +713,8 @@
         PBA.drawSprite(g, this.sprites.slime, beat ? 0 : 2, x0, y + 20);
         return;
       }
-      const width = layout.reduce((n, k) => n + (typeof k === 'string' ? PBA.measure(k) : Math.max(11, PBA.measure(k[0]) + 6)) + 3, -3);
+      layout = PBA.keysFor(layout);
+      const width = layout.reduce((n, k) => n + (typeof k === 'string' ? PBA.measure(k) : PBA.capWidth(k[0])) + 3, -3);
       x0 = Math.max((width >> 1) + 8, Math.min(VW - (width >> 1) - 8, x0)); // the whole note stays in the picture
       this.board(x0 - (width >> 1) - 5, y - 2, width + 10, 22);
       let x = x0 - (width >> 1);
@@ -732,18 +762,21 @@
         PBA.panel(g, VW / 2 - 58, 84, 116, 14 + this.menus.title.items.length * 14);
         this.menus.title.draw(g, dt);
         this.drawStar(t - this.starT);
-      } else {
+      } else if (this.state === 'controls') {
         PBA.panel(g, VW / 2 - 104, 24, 208, 162);
         PBA.text(g, 'CONTROLS', VW / 2, 37, { color: PAL.r, outline: PAL.f, align: 'center' });
-        const rows = [[['A', 'D', '<', '>'], 'MOVE'], [['W', '^'], 'JUMP'], [['SPACE'], 'BEAR FORCE'], [['ESC'], 'PAUSE'], [['R'], 'RESTART LEVEL'], [['M'], 'SOUND ON/OFF']];
+        const all = [[['A', 'D', '<', '>'], 'MOVE'], [['W', '^'], 'JUMP'], [['SPACE'], 'BEAR FORCE'], [['ESC'], 'PAUSE'], [['R'], 'RESTART LEVEL'], [['M'], 'SOUND ON/OFF']], rows = PBA.touching ? all.slice(0, 3) : all, step = PBA.touching ? 23 : 15;
         rows.forEach(([keys, label], i) => {
           let x = VW / 2 - 90;
-          const y = 51 + i * 15;
-          for (const k of keys) x += PBA.keycap(g, x, y, k) + 3;
+          const y = 51 + i * step;
+          for (const k of PBA.keysFor(keys)) x += PBA.keycap(g, x, y, k) + 3;
           PBA.text(g, label, VW / 2 + 2, y + 3, { color: PAL.C, outline: PAL.f });
         });
-        PBA.text(g, 'HOLD SPACE: BIG THROW', VW / 2, 143, { color: PAL.H, outline: PAL.f, align: 'center' });
-        PBA.text(g, 'DOWN AND SPACE: PUT IT DOWN', VW / 2, 155, { color: PAL.H, outline: PAL.f, align: 'center' });
+        if (PBA.touching) {
+          PBA.keycap(g, VW / 2 - 90, 120, 'SPACE'); PBA.text(g, 'TAP AGAIN: PUT IT DOWN', VW / 2 - 70, 123, { color: PAL.H, outline: PAL.f });
+          PBA.keycap(g, VW / 2 - 90, 140, 'SPACE'); PBA.text(g, 'HOLD, LET GO: THROW IT', VW / 2 - 70, 143, { color: PAL.H, outline: PAL.f });
+        } else PBA.text(g, 'TAP SPACE AGAIN: PUT IT DOWN', VW / 2, 143, { color: PAL.H, outline: PAL.f, align: 'center' });
+        if (!PBA.touching) PBA.text(g, 'HOLD SPACE, LET GO: THROW IT', VW / 2, 155, { color: PAL.H, outline: PAL.f, align: 'center' });
         this.menus.controls.draw(g, dt);
       }
     }

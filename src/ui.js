@@ -118,9 +118,23 @@
     }
     for (const [nx, ny] of [[x + 4, y + h - 8], [x + w - 6, y + h - 8]]) { rect(g, nx, ny, 2, 2, PAL.f); rect(g, nx, ny, 1, 1, PAL.c); }
   };
+  /** On a phone the signs show the buttons on the glass instead of keys. */
+  const GLASS = { SPACE: ['#8a4fd0', '#5a2f96'], '^': ['#3a9a4a', '#256a38'] };
+  const KEYS_ONLY = { W: true, A: true, D: true };
+  PBA.keysFor = (list) => (PBA.touching ? list.filter((k) => !KEYS_ONLY[Array.isArray(k) ? k[0] : k]) : list);
+  PBA.capWidth = (label) => (PBA.touching && GLASS[label] ? 13 : Math.max(11, PBA.measure(label) + 6));
   /** A keycap; returns its width. */
   PBA.keycap = function (g, x, y, label, down) {
-    const w = Math.max(11, PBA.measure(label) + 6), o = down ? 1 : 0;
+    const w = PBA.capWidth(label), o = down ? 1 : 0;
+    if (PBA.touching && GLASS[label]) {
+      const [c, dark] = GLASS[label];
+      rect(g, x + 2, y, w - 4, 13, PAL.f); rect(g, x, y + 2, w, 9, PAL.f); rect(g, x + 1, y + 1, w - 2, 11, PAL.f);
+      rect(g, x + 2, y + 1, w - 4, 11, dark); rect(g, x + 1, y + 2, w - 2, 9, dark);
+      rect(g, x + 2, y + 1 + o, w - 4, 9, c); rect(g, x + 1, y + 2 + o, w - 2, 7, c);
+      if (label === '^') PBA.text(g, '^', x + 4, y + 2 + o, { color: PAL.r });
+      else ['.#.#.', '#...#', '.....', '.###.', '#####', '##.##'].forEach((row, j) => { for (let i = 0; i < 5; i++) if (row[i] === '#') rect(g, x + 4 + i, y + 3 + j + o, 1, 1, PAL.r); });
+      return w;
+    }
     rect(g, x + 1, y, w - 2, 13, PAL.f); rect(g, x, y + 1, w, 11, PAL.f);
     rect(g, x + 1, y + 1 + o, w - 2, 9, PAL.r);
     if (!down) rect(g, x + 1, y + 10, w - 2, 2, PAL.c);

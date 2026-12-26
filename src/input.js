@@ -12,6 +12,7 @@
   class Input {
     constructor(canvas, onGesture) {
       this.codes = new Set();
+      this.touched = new Set(); // actions held by a finger; see touch.js
       this.queue = []; // menu / system actions, handled once per frame
       this.typed = ''; // the last few letters, for a secret word
       this.jumpQueued = this.forceQueued = false;
@@ -24,9 +25,7 @@
         onGesture();
         this.codes.add(e.code); // a key still held after a pause or a fade counts again
         if (e.repeat) return;
-        this.queue.push(a);
-        if (a === 'up') this.jumpQueued = true;
-        if (a === 'space' || a === 'force') this.forceQueued = true;
+        this.press(a);
       });
       window.addEventListener('keyup', (e) => { if (/^Meta/.test(e.code)) this.codes.clear(); else this.codes.delete(e.code); }); // macOS swallows other keyups while Cmd is down
       window.addEventListener('blur', () => this.clear());
@@ -38,11 +37,16 @@
       window.addEventListener('pointermove', (e) => { at(e); this.pointer.moved = true; });
       window.addEventListener('pointerdown', (e) => { at(e); this.pointer.clicked = true; onGesture(); });
     }
-    held(action) { for (const c of this.codes) if (BIND[c] === action) return true; return false; }
+    press(a) {
+      this.queue.push(a);
+      if (a === 'up') this.jumpQueued = true;
+      if (a === 'space' || a === 'force') this.forceQueued = true;
+    }
+    held(action) { if (this.touched.has(action)) return true; for (const c of this.codes) if (BIND[c] === action) return true; return false; }
     clear() { this.codes.clear(); this.queue.length = 0; this.jumpQueued = this.forceQueued = false; }
     /** Controls for one simulation step. */
     sample() {
-      const s = { left: this.held('left'), right: this.held('right'), jump: this.held('up'), jumpPressed: this.jumpQueued, down: this.held('down'), force: this.held('space') || this.held('force'), forcePressed: this.forceQueued };
+      const s = { left: this.held('left'), right: this.held('right'), jump: this.held('up'), jumpPressed: this.jumpQueued, force: this.held('space') || this.held('force'), forcePressed: this.forceQueued };
       if (this.jumpQueued) s.jump = true;
       this.jumpQueued = this.forceQueued = false;
       return s;

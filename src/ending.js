@@ -34,7 +34,7 @@
       line(5.2, 'ALL ' + this.total + ' LETTERS FOUND', 48, PAL.C);
       line(5.2, 'THE END', 62, PAL.H);
       line(6.4, 'THANK YOU FOR PLAYING!', 78, PAL.r);
-      if (t > 8 && t * 1.6 % 1 < 0.7) line(8, 'PRESS ENTER', VH - 14, PAL.W);
+      if (t > 8 && t * 1.6 % 1 < 0.7) line(8, PBA.touching ? 'TAP TO GO ON' : 'PRESS ENTER', VH - 14, PAL.W);
     }
 
     /** Night over the woods. The saucer lifts away and he is left waving. */
@@ -67,7 +67,7 @@
       line(6, 'IN EVERY LEVEL, THEN BEAT', 77, PAL.Y);
       line(6, 'EMPEROR ZORB AGAIN!', 90, PAL.Y);
       line(6, 'LETTERS ' + this.letters + '/' + this.total, 104, PAL.H);
-      if (t > 7.6 && t * 1.6 % 1 < 0.7) line(7, 'PRESS ENTER', VH - 14, PAL.W);
+      if (t > 7.6 && t * 1.6 % 1 < 0.7) line(7, PBA.touching ? 'TAP TO GO ON' : 'PRESS ENTER', VH - 14, PAL.W);
     }
   }
   PBA.Ending = Ending;

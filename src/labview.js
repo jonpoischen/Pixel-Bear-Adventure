@@ -252,7 +252,7 @@
           let px = x - 8 + k * 8, py = y - 46;
           for (let i = 1; i < 6; i++) { const nx = x + (hash(i + k * 7, Math.floor(t * 24)) - 0.5) * 22, ny = y - 46 + i * 7, n = 7; for (let j = 0; j <= n; j++) box(g, px + ((nx - px) * j) / n, py + ((ny - py) * j) / n, 1, 2, j & 1 ? 'r' : GLOW); px = nx; py = ny; }
         }
-        PBA.text(g, 'SPACE: SKIP', VW - 6, VH - 12, { color: PAL.W, outline: PAL.f, align: 'right' });
+        if (PBA.touching) { PBA.keycap(g, VW / 2 - 21, VH - 16, 'SPACE'); PBA.text(g, 'SKIP', VW / 2 - 4, VH - 13, { color: PAL.W, outline: PAL.f }); } else PBA.text(g, 'SPACE: SKIP', VW - 6, VH - 12, { color: PAL.W, outline: PAL.f, align: 'right' });
       }
       const red = c.n >= 4 ? 1 - Math.min(1, c.after / 9) : 0;
       if (red > 0) { g.globalAlpha = red * (0.1 + 0.09 * Math.sin(t * 6)); box(g, 0, 0, VW, VH, 'R'); g.globalAlpha = 1; }

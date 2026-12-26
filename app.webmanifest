@@ -1,0 +1,10 @@
+{
+  "name": "Pixel Bear Adventure",
+  "short_name": "Pixel Bear",
+  "start_url": "index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#19140e",
+  "theme_color": "#19140e",
+  "icons": [{ "src": "assets/icon.png", "sizes": "512x512", "type": "image/png" }]
+}

@@ -433,7 +433,7 @@
           p.vy = -(this.jumpHeld ? K.stompBounceHeld : K.stompBounce);
           p.jumping = false; p.airJumps = 1; p.flipT = 0; p.squash = -3;
           this.emit('stomp', e);
-        } else if (p.invuln <= 0 && !e.flop && !(e.flip > 0)) {
+        } else if (p.invuln <= 0 && !e.flop && !(e.flip > 0) && !(e.daze > 0)) {
           this.hurt(e);
           return;
         }

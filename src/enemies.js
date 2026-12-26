@@ -323,6 +323,7 @@
       this.mode = 0; this.s = 0; this.cool = 0; this.depth = 0;
       this.dead = false; this.deadT = 0;
       this.flip = 0; this.flop = this.weak = false; this.nap = 0; // after a clumsy landing
+      this.daze = 0; // put down by the bear: seeing stars, and harmless
       this.off = false; // out of the world for now: no touching, no drawing
       if (def.type === 'bee') s.update(this);
     }
@@ -333,6 +334,7 @@
     update(dt, world) {
       this.py = this.y;
       if (this.dead) { this.deadT += dt; return; }
+      if (this.daze > 0) { this.daze -= dt; return; }
       this.t += dt;
       ENEMIES[this.type].update(this, dt, world);
     }
