@@ -64,13 +64,25 @@
     else g.put(['f..f', '.ff.'], 9, 8).put(['.ff..ff.', 'fWWffWWf', 'fWWffWWf', '.ff..ff.'], 8, 8).put(['PP....PP'], 7, 12); // hides behind its hands
     return g;
   }
-  const SKELETON = [
-    '...ffffff...', '..frrrrrrf..', '.frrrrrrrlf.', '.frrffrffrf.', '.frrfRrfRrf.', '.flrrrfrrlf.', '..ffrrrrff..', '...frfrff...', '..fffrrfff..', '.frflrrlfrf.', '.fr.frrlf.rf', '.frflrrlffrf', '..f.frrf..f.', '...flrrlf...',
-  ];
-  const skeleton = (wind) => {
-    const g = pad(20, 24, SKELETON, 3, 6).put(['.frf.frf..', '.frf.frff.', '.fff.ffff.'], 7, 20);
-    return wind ? g.put(['.ff.ff.', 'frrfrrf', '.frrrf.', 'frrfrrf', '.ff.ff.', '..frf..', '..frf..'], 0, 1) : g;
-  };
+  /* Hunched over on bent knees, long arms hanging. Every part gets its own
+   * outline, so an arm still reads as an arm in front of the ribs.
+   * pose: 0 stands, 1 rattles, 2 winds up with a bone, 3 lets fly. */
+  function skeleton(pose) {
+    const out = new Grid(24, 28), up = pose === 2, fling = pose === 3, y = pose === 1 ? 9 : 8;
+    const part = (draw) => { const g = new Grid(24, 28); draw(g); g.outline(); g.d.forEach((c, i) => { if (c !== '.') out.d[i] = c; }); };
+    const limb = (g, c, ...pts) => { for (let i = 1; i < pts.length; i++) line(g, ...pts[i - 1], ...pts[i], c); };
+    part((g) => limb(g, 'l', [9, y + 7], [11, y + 11], [13, y + 13])); // far arm
+    part((g) => { limb(g, 'l', [6, y + 13], [3, 22], [3, 24]); g.put(['lll'], 3, 24); }); // far leg
+    part((g) => { limb(g, 'r', [7, y + 12], [10, 21], [9, 24]); g.put(['rrr'], 9, 24); });
+    part((g) => { limb(g, 'r', [12, y + 5], [8, y + 6], [6, y + 9], [6, y + 12]); g.put(['.rrrr', 'rffff', '.rrrr', 'rffff', '.rrr.'], 7, y + 6).put(['rrr'], 5, y + 12); }); // spine, ribs, hips
+    part((g) => g.put(['..rrrrrr..', '.rrrrrrrr.', 'rrrrrrrrrr', 'lrrrffrrff', 'lrrrfRrrfR', '.lrrrrffrr', '..llrrrrrr', ...(up || fling ? ['....fffff.', '...lrrrrr.'] : ['...rfrfrfr'])], up ? 8 : 10, y - (up ? 4 : 3)));
+    part((g) => { // near arm
+      if (up) { limb(g, 'r', [9, y + 7], [5, y + 4], [5, y]); g.put(['r.....r', 'rrrrrrr', 'r.....r'], 2, y - 3); }
+      else if (fling) { limb(g, 'r', [9, y + 7], [14, y + 10], [21, y + 9]); g.put(['.r', 'r.'], 21, y + 9); }
+      else { limb(g, 'r', [9, y + 7], [13, y + 10], [16, y + 13]); g.put(['r'], 17, y + 13); }
+    });
+    return out;
+  }
   function spider(k) {
     const g = new Grid(26, 18);
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const y = 6 + i * 2.4, out = 9 + (i === 1 || i === 2 ? 2 : 0); line(g, 13 + s * 4, y, 13 + s * out, y - 4 + i * 1.4 + (k ? 1 : 0), 'k'); line(g, 13 + s * out, y - 4 + i * 1.4 + (k ? 1 : 0), 13 + s * (out - 1), y + 3 + i * 0.6, 'k'); }
@@ -173,7 +185,7 @@
   }
 
   /* ------------------------------ Projectiles ----------------------------- */
-  const SHIN = ['.ff...ff.', 'frrf.frrf', '.frrfrrf.', '..frrrf..', '.frrfrrf.', 'frrf.frrf', '.ff...ff.'];
+  const SHIN = ['.f.....f.', 'frfffffrf', 'frrrrrrrf', 'frfffffrf', '.f.....f.'];
   const ORB = ['..ffff..', '.fNNNNf.', 'fNrrNNLf', 'fNrrNNLf', 'fNNNNNLf', 'fNNNNLLf', '.fLLLLf.', '..ffff..'];
   const FLAME = [['....f....', '...fKf...', '..fKKf.f.', '.fKKKKfKf', 'fKKxxKKKf', 'fKxrrxKKf', 'fKxrrxKf.', '.fKxxKf..', '..ffff...'], ['...f.....', '...fKf...', '.f.fKKf..', 'fKfKKKKf.', 'fKKKxxKKf', 'fKKxrrxKf', '.fKxrrxKf', '..fKxxKf.', '...ffff..']];
 
@@ -184,7 +196,7 @@
     S.mummy = make([mummy(0), mummy(1), heap], Object.assign(walk(5, { m3: hold(2) }), { ax: 7, ay: 17 }));
     S.vulture = make(VULTURE.map((r) => pad(20, 14, r, 0, 1)), Object.assign(walk(7, { m1: hold(1) }), { ax: 10, ay: 13 }));
     S.ghost = make([ghost(0, 0), ghost(0, 1), ghost(1, 0), ghost(1, 1)], Object.assign(walk(3, { m1: { frames: [2, 3], fps: 5 } }), { ay: 19 }));
-    S.skeleton = make([skeleton(false), skeleton(true)], { ax: 9, ay: 22, anims: { walk: hold(0), m1: hold(1) } });
+    S.skeleton = make([0, 1, 2, 3].map(skeleton), { ax: 11, ay: 25, anims: { walk: { frames: [0, 0, 0, 1], fps: 4 }, m1: hold(2), m2: hold(3) } });
     S.spider = make([spider(0), spider(1)], Object.assign(walk(5), { ay: 17 }));
     S.alien = make([alien(false), alien(true)], { ay: 23, anims: { walk: hold(0), m1: hold(1) } });
     S.ufo = make([ufo(0), ufo(1), ufo(0, true)], Object.assign(walk(6, { m1: hold(2) }), { ay: 16 }));

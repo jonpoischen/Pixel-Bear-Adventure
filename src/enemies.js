@@ -301,12 +301,12 @@
   function thrower(e, dt, W) {
     const p = W.player, dx = p.x - e.x;
     e.mode = 0;
-    if (Math.abs(dx) > 176 || Math.abs(p.y - e.y) > 110) { e.s = 0; return; }
+    if (Math.abs(dx) > 176 || Math.abs(p.y - e.y) > 110) { e.s = 0; e.threw = false; return; }
     face(e, p);
     e.s += dt;
-    e.mode = e.s > 1.5 ? 1 : 0; // winding up
+    e.mode = e.s > 1.5 ? 1 : e.threw && e.s < 0.3 ? 2 : 0; // winding up; arm still out after a throw
     if (e.s > 1.95) {
-      e.s = 0;
+      e.s = 0; e.threw = true;
       W.shoot({ kind: ENEMIES[e.type].throws, x: e.x + e.dir * 7, y: e.y - 14, vx: clamp(dx / 0.95, -120, 120), vy: -190, g: 430, r: 4 });
     }
   }

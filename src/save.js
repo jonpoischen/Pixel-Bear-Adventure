@@ -23,7 +23,7 @@
       const old = this.get(id);
       this.data.levels[id] = {
         letters: r.letters | ((old && old.letters) || 0), falls: old && old.falls !== undefined ? Math.min(old.falls, r.falls) : r.falls,
-        time: old ? Math.min(old.time, r.time) : r.time,
+        time: old && old.time !== undefined ? Math.min(old.time, r.time) : r.time,
       };
       this.write();
       return !old;
@@ -34,6 +34,14 @@
     get total() { return PBA.LEVEL_ORDER.filter((id) => !PBA.levelMeta[id].boss).length * 5; }
     /** Play-testing: every level open, not one letter found. */
     openAll() { const d = this.data; d.all = d.escaped = true; d.rescued = false; for (const id in d.levels) d.levels[id].letters = 0; this.write(); }
+    /** Play-testing the ending: every level open, every letter found, and the
+     *  bear waiting at the last boss. */
+    findAll() {
+      const d = this.data;
+      this.openAll();
+      for (const id of PBA.LEVEL_ORDER) if (!PBA.levelMeta[id].boss) d.levels[id] = Object.assign({}, d.levels[id], { letters: 31 });
+      this.setAt(PBA.LEVEL_ORDER.length - 1);
+    }
     unlockAll() { this.data.all = true; this.write(); }
   }
   PBA.Save = Save;

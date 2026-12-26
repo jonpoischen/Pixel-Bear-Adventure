@@ -6,6 +6,7 @@
   const PBA = root.PBA;
   const T = PBA.TILE;
 
+  const RIDE_PACE = 0.8; // carpets, coffins, sleds, rafts and saucers all go by this
   const TILES = (PBA.TILES = { EMPTY: 0, SOLID: 1, PLANK: 2, WATER: 4, SPIKE: 5, SAND: 6 });
   const LISTS = ['enemies', 'letters', 'hearts', 'platforms', 'springs', 'checkpoints', 'hints', 'decor', 'barrels', 'bars', 'belts', 'winds', 'portals', 'route', 'crates', 'plates', 'doors', 'targets', 'runes', 'sockets', 'cracks', 'holds', 'puzzles'];
 
@@ -213,6 +214,7 @@
     bk(dx, up, w = 3, { period = 3, on = 0.56, phase = 0 } = {}) { return this.pf({ x: (this.o + dx) * T, y: (this.row - up) * T, w: w * T, blink: on, period, phase }); }
     /** A vehicle that sets off when you board it. Points are [dx, up]. */
     rail(points, speed = 70, w = 48) {
+      speed *= RIDE_PACE;
       const pts = points.map(([dx, up]) => [(this.o + dx) * T, (this.row - up) * T]);
       return this.pf({ x: pts[0][0], y: pts[0][1], rail: pts, speed, w });
     }

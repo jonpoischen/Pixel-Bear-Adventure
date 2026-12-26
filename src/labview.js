@@ -54,11 +54,17 @@
     rows.forEach((w, i) => { box(g, x - w, y - 12 + i * 2 + (i ? 0 : 1), w * 2, i && i < 5 ? 2 : 1, c); });
     box(g, x - 3, y - 9, 2, 4, l); box(g, x - 1, y - 9, 2, 1, l);
   }
+  /* Numerals with an even width and height, so they sit dead centre on the plate. */
+  const COUNT = {
+    1: ['..##..', '.###..', '..##..', '..##..', '..##..', '..##..', '..##..', '.####.'],
+    2: ['.####.', '##..##', '....##', '...##.', '..##..', '.##...', '##....', '######'],
+    3: ['.####.', '##..##', '....##', '..###.', '....##', '....##', '##..##', '.####.'],
+  };
   function bull(g, x, y, hit, t, order, no) {
     target(g, x, y, hit, t, no > 0);
     if (!order) return;
     box(g, x - 4, y - 6, 8, 12, 'f'); box(g, x - 5, y - 5, 10, 10, 'f'); box(g, x - 4, y - 5, 8, 10, hit ? 'N' : no > 0 ? 'S' : 'r');
-    PBA.text(g, String(order), x + 1, y - 3, { color: PAL.f, align: 'center' });
+    COUNT[order].forEach((row, j) => { for (let i = 0; i < 6; i++) if (row[i] === '#') box(g, x - 3 + i, y - 4 + j, 1, 1, 'f'); });
   }
   function target(g, x, y, hit, t, no) {
     if (no) { box(g, x - 9, y - 7, 18, 14, 'f'); box(g, x - 7, y - 9, 14, 18, 'f'); box(g, x - 7, y - 7, 14, 14, Math.floor(t * 16) & 1 ? 'M' : 's'); return; }

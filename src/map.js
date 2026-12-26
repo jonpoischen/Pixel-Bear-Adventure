@@ -268,7 +268,7 @@
         if (meta.boss) PBA.text(g, 'BOSS BEATEN!', VW / 2 - 106, 28, { color: PAL.Y, outline: PAL.f });
         else for (let i = 0; i < 5; i++) g.drawImage(S.slots[i].img, (rec.letters >> i) & 1 ? 11 : 0, 0, 11, 11, VW / 2 - 106 + i * 12, 26, 11, 11);
         if (rec.falls !== undefined) PBA.text(g, 'FALLS ' + rec.falls, VW / 2 + 8, 28, { color: rec.falls ? PAL.C : PAL.Y, outline: PAL.f, align: 'center' });
-        PBA.text(g, PBA.clock(rec.time), VW / 2 + 106, 28, { color: PAL.r, outline: PAL.f, align: 'right' });
+        if (rec.time !== undefined) PBA.text(g, PBA.clock(rec.time), VW / 2 + 106, 28, { color: PAL.r, outline: PAL.f, align: 'right' });
       } else PBA.text(g, meta.boss ? 'BOSS: ' + meta.boss : PBA.WORLDS[w].name, VW / 2, 28, { color: PAL.C, outline: PAL.f, align: 'center' });
       PBA.text(g, 'ENTER: PLAY', 6, VH - 12, { color: PAL.C, outline: PAL.f });
       const n = this.save.letters, all = this.save.total;

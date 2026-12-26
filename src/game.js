@@ -245,7 +245,13 @@
         else if (this.state === 'fall') { if (this.t - this.fallT > 6 || ((esc || input.queue.includes('enter') || input.queue.includes('space')) && this.t - this.fallT > 0.6)) this.fadeTo(() => this.toMap(this.save.data.at)); }
         else if (this.state === 'ending') { this.ending.t += dt; if (this.ending.t > 2 && (esc || input.queue.includes('enter') || input.queue.includes('space') || input.pointer.clicked)) this.fadeTo(() => this.toMap(this.map.at)); }
         else if (this.menus[this.state]) this.menus[this.state].handle(input, this.sound);
-        if (this.state === 'title' && input.typed.endsWith('bear')) { input.typed = ''; this.save.openAll(); this.starT = this.t; this.sound.play('unlock'); this.sound.play('ufo'); } // for play-testing
+        const word = this.state === 'title' && ['bear', 'pixel'].find((s) => input.typed.endsWith(s)); // for play-testing
+        if (word) {
+          input.typed = '';
+          if (word === 'bear') this.save.openAll(); else this.save.findAll();
+          this.starText = word === 'bear' ? 'LEVELS UNLOCKED!' : 'ALL LETTERS FOUND!';
+          this.starT = this.t; this.sound.play('unlock'); this.sound.play('ufo');
+        }
       }
       input.queue.length = 0;
       input.pointer.moved = input.pointer.clicked = false;
@@ -611,7 +617,7 @@
       const shake = s.delay > 0 ? Math.round(Math.sin(t * 50)) : 0;
       if (s.kind === 'coconut' || s.kind === 'snowball') { // tumble in quarter turns
         g.save(); g.translate(x, y); g.rotate((Math.floor(s.t * 9) % 4) * Math.PI / 2); g.drawImage(S.img, -4, -4); g.restore();
-      } else if (s.kind === 'shinbone') { g.save(); g.translate(x, y); g.rotate((Math.floor(s.t * 12) % 4) * Math.PI / 2); g.drawImage(S.img, -4, -3); g.restore(); } else {
+      } else if (s.kind === 'shinbone') { g.save(); g.translate(x, y); g.rotate((Math.floor(s.t * 12) % 4) * Math.PI / 2); g.drawImage(S.img, -(S.fw >> 1), -(S.fh >> 1)); g.restore(); } else {
         if (s.delay > 0 && s.kind === 'meteor') { g.fillStyle = Math.floor(t * 12) & 1 ? PAL.R : PAL.H; g.fillRect(x - 5, 26, 10, 2); g.fillRect(x - 3, 28, 6, 2); g.fillRect(x - 1, 30, 2, 2); return; } // warning arrow
         PBA.drawSprite(g, S, PBA.frameAt(S, 'idle', s.t), x + shake, y);
       }
@@ -756,9 +762,9 @@
       const [hx, hy] = at(n);
       if (n < 1.2) { const b = 6 + (Math.floor(u * 30) & 1) * 3; g.fillStyle = '#fffff8'; g.fillRect(Math.round(hx - b), Math.round(hy), b * 2 + 1, 1); g.fillRect(Math.round(hx), Math.round(hy - b), 1, b * 2 + 1); }
       if (u > 0.7 && (u < 4.6 || Math.floor(u * 12) & 1)) {
-        const pop = Math.min(1, (u - 0.7) / 0.2), w = Math.round(132 * pop);
+        const pop = Math.min(1, (u - 0.7) / 0.2), w = Math.round((PBA.measure(this.starText) + 40) * pop);
         PBA.panel(g, (VW - w) >> 1, 186, w, 20);
-        if (pop === 1) PBA.text(g, 'LEVELS UNLOCKED!', VW / 2, 193, { color: Math.floor(u * 6) & 1 ? PAL.Y : PAL.r, outline: PAL.f, align: 'center' });
+        if (pop === 1) PBA.text(g, this.starText, VW / 2, 193, { color: Math.floor(u * 6) & 1 ? PAL.Y : PAL.r, outline: PAL.f, align: 'center' });
       }
     }
 
